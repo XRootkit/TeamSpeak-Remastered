@@ -20,6 +20,8 @@
 #include <QtGui/QContextMenuEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPainter>
+#include <QtGui/QScreen>
+#include <QtWidgets/QWidgetAction>
 #include <QtWidgets/QAbstractButton>
 #include <QtWidgets/QAction>
 #include <QtWidgets/QComboBox>
@@ -91,6 +93,23 @@ private:
         const QString command = parts.value(0);
         QMainWindow *main = mainWindow();
         if (command == QLatin1String("shot")) shot(parts.value(1, QStringLiteral("shot")));
+        else if (command == QLatin1String("grabmenu")) {
+            // 截取屏幕上可见菜单所在区域的真实像素（含系统窗口区域裁切），并报告菜单尺寸与布局建议尺寸
+            for (QWidget *w : QApplication::topLevelWidgets()) {
+                auto *menu = qobject_cast<QMenu *>(w);
+                if (!menu || !menu->isVisible()) continue;
+                const QRect frame = menu->frameGeometry().adjusted(-16, -16, 16, 16);
+                QScreen *screen = menu->screen();
+                if (!screen) continue;
+                const QRect local = frame.translated(-screen->geometry().topLeft());
+                screen->grabWindow(0, local.x(), local.y(), local.width(), local.height()).save(dir + QStringLiteral("/%1.png").arg(parts.value(1, QStringLiteral("grabmenu"))));
+                *out << menu->metaObject()->className() << " geo=" << menu->x() << "," << menu->y() << " " << menu->width() << "x" << menu->height()
+                     << " hint=" << menu->sizeHint().width() << "x" << menu->sizeHint().height() << " mask=" << menu->mask().boundingRect().width() << "x" << menu->mask().boundingRect().height()
+                     << " font=" << menu->font().pointSizeF() << "/" << menu->font().pixelSize() << " ss=" << menu->styleSheet().size() << "\n";
+                for (QAction *action : menu->actions()) if (auto *wa = qobject_cast<QWidgetAction *>(action)) if (QWidget *row = wa->defaultWidget()) if (row->isVisible())
+                    *out << "  行 " << row->metaObject()->className() << " w=" << row->width() << " hint=" << row->sizeHint().width() << "\n";
+            }
+        }
         else if (command == QLatin1String("click") && main) click(main, QPoint(parts.value(1).toInt(), parts.value(2).toInt()), parts.value(3) == QLatin1String("right"));
         else if (command == QLatin1String("hover") && main) hover(main, QPoint(parts.value(1).toInt(), parts.value(2).toInt()));
         else if (command == QLatin1String("trigger")) trigger(line.mid(8).trimmed());

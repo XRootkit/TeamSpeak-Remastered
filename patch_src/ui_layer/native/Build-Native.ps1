@@ -7,7 +7,7 @@
 )
 
 $ErrorActionPreference = 'Stop'
-if ([string]::IsNullOrWhiteSpace($OutputPath)) { $OutputPath = Join-Path $PSScriptRoot '..\..\..\teamspeak_3.7.8\ui_layer\MacLightUi.dll' }
+if ([string]::IsNullOrWhiteSpace($OutputPath)) { $OutputPath = Join-Path $PSScriptRoot '..\..\..\teamspeak_3.7.9\ui_layer\MacLightUi.dll' }
 
 function Import-CompilerEnvironment {
     param([Parameter(Mandatory = $true)][string]$ScriptPath)

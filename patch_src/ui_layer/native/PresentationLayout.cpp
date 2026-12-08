@@ -1,4 +1,11 @@
 #include "PresentationLayout.h"
+#include "BackgroundAppearance.h"
+#include <QtCore/QDir>
+#include <QtCore/QEvent>
+#include <QtCore/QFile>
+#include <QtCore/QFileInfo>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QSaveFile>
 #include <QtCore/QtMath>
 #include <QtCore/QPointer>
 #include <QtCore/QTimer>
@@ -15,6 +22,58 @@ namespace {
 int bounded(const QJsonObject &object, const char *key, int fallback, int minimum, int maximum) {
     return qBound(minimum, object.value(QLatin1String(key)).toInt(fallback), maximum);
 }
+
+// ---------- 3.7.9 记住主窗口大小、位置与最大化状态 ----------
+// 保存在皮肤设置目录的 window-state.json（Qt saveGeometry 数据，含普通状态下的位置大小与是否最大化）。
+QString windowStatePath() {
+    const QString root = backgroundSettingsDirectory();
+    return root.isEmpty() ? QString() : QDir(root).filePath(QStringLiteral("window-state.json"));
+}
+
+bool restoreWindowState(QMainWindow *window) {
+    QFile file(windowStatePath());
+    if (windowStatePath().isEmpty() || !file.open(QIODevice::ReadOnly)) return false;
+    const QByteArray geometry = QByteArray::fromBase64(QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("geometry")).toString().toLatin1());
+    // restoreGeometry 会把超出当前屏幕的位置拉回可见区域；最大化状态一并恢复
+    return !geometry.isEmpty() && window->restoreGeometry(geometry);
+}
+
+void saveWindowState(QWidget *window) {
+    const QString path = windowStatePath();
+    if (path.isEmpty() || !window || window->isMinimized() || window->isFullScreen()) return;
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) return;
+    file.write(QJsonDocument(QJsonObject{{QStringLiteral("geometry"), QString::fromLatin1(window->saveGeometry().toBase64())}}).toJson(QJsonDocument::Compact));
+    file.commit();
+}
+
+// 窗口移动、缩放、最大化/还原后稍等片刻保存；关闭窗口与退出程序时立即保存
+class WindowStateTracker final : public QObject {
+public:
+    explicit WindowStateTracker(QWidget *window) : QObject(window), window(window) {
+        setObjectName(QStringLiteral("maclightWindowStateTracker"));
+        timer.setSingleShot(true);
+        timer.setInterval(600);
+        QObject::connect(&timer, &QTimer::timeout, this, [this] { saveWindowState(this->window); });
+        QObject::connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { saveWindowState(this->window); });
+        window->installEventFilter(this);
+    }
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (watched == window) {
+            switch (event->type()) {
+            case QEvent::Move: case QEvent::Resize: case QEvent::WindowStateChange: timer.start(); break;
+            case QEvent::Close: saveWindowState(window); break;
+            default: break;
+            }
+        }
+        return false;
+    }
+private:
+    QWidget *window;
+    QTimer timer;
+};
 }
 
 void applyPresentationLayout(QMainWindow *window, const QJsonObject &configuration) {
@@ -44,7 +103,9 @@ void applyPresentationLayout(QMainWindow *window, const QJsonObject &configurati
         central->setStretchFactor(0, 21);
         central->setStretchFactor(1, 10);
     }
-    if (!window->isMaximized() && !window->isFullScreen()) {
+    // 有上次保存的窗口状态就恢复；第一次运行才使用默认尺寸
+    const bool restored = restoreWindowState(window);
+    if (!restored && !window->isMaximized() && !window->isFullScreen()) {
         QScreen *screen = window->windowHandle() ? window->windowHandle()->screen() : QApplication::primaryScreen();
         const QSize wanted(bounded(chrome, "width", 1360, 900, 1800), bounded(chrome, "height", 940, 640, 1300));
         // 按当前屏幕工作区限制逻辑尺寸，不按物理像素拉伸界面。
@@ -61,6 +122,7 @@ void applyPresentationLayout(QMainWindow *window, const QJsonObject &configurati
         central->setSizes(QList<int>{top, available - top});
     }
     window->setProperty("maclightPresentationLayoutReady", true);
+    if (!window->findChild<QObject *>(QStringLiteral("maclightWindowStateTracker"), Qt::FindDirectChildrenOnly)) new WindowStateTracker(window);
 }
 
 void fitPresentationWindow(QWidget *window) {

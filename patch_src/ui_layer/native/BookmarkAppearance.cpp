@@ -4,6 +4,7 @@
 
 #include <QtCore/QEvent>
 #include <QtCore/QPointer>
+#include <QtGui/QScreen>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QTimer>
 #include <QtGui/QPainter>
@@ -271,9 +272,30 @@ QPixmap dotBadge(const QColor &color, qreal ratio) {
     return pixmap;
 }
 
+// 3.7.9：启动后首次弹出时，菜单窗口按样式生效前的尺寸定宽，而菜单项已按生效后的布局排好，
+// 右侧一截（「新标签」按钮、子菜单箭头、圆角）会被切掉。弹出后核对一次，窗口窄于布局就补齐。
+void fitMenuAfterShow(QMenu *menu) {
+    const QPointer<QMenu> guarded(menu);
+    QTimer::singleShot(0, menu, [guarded] {
+        if (!guarded || !guarded->isVisible()) return;
+        const QSize wanted = guarded->sizeHint();
+        if (wanted.width() <= guarded->width() && wanted.height() <= guarded->height()) return;
+        QRect target(guarded->pos(), wanted.expandedTo(guarded->size()));
+        if (QScreen *screen = guarded->screen()) {
+            const QRect area = screen->availableGeometry();
+            if (target.right() > area.right()) target.moveRight(area.right());
+            if (target.bottom() > area.bottom()) target.moveBottom(area.bottom());
+            target.moveLeft(qMax(area.left(), target.left()));
+            target.moveTop(qMax(area.top(), target.top()));
+        }
+        guarded->setGeometry(target);
+    });
+}
+
 void decorateBookmarkMenu(QMenu *menu, bool top) {
     installBookmarkTracking(menu);
     removeRichActions(menu);
+    fitMenuAfterShow(menu);
     const ThemeColors &c = themeColors();
     const qreal ratio = menu->devicePixelRatioF();
     if (top) ensureSection(menu, QStringLiteral("书签"));
@@ -305,6 +327,7 @@ void decorateBookmarkMenu(QMenu *menu, bool top) {
 
 void decorateConnectMenu(QMenu *menu) {
     removeRichActions(menu);
+    fitMenuAfterShow(menu);
     ensureSection(menu, QStringLiteral("连接"));
     const QVector<RecentServer> recent = recentServers(3);
     if (recent.isEmpty()) return;
@@ -350,6 +373,7 @@ void installRichMenus(QMainWindow *main) {
         } else {
             QObject::connect(menu, &QMenu::aboutToShow, menu, [guarded, title] {
                 if (!guarded) return;
+                fitMenuAfterShow(guarded);
                 ensureSection(guarded, title);
                 if (title == QStringLiteral("自己"))
                     for (QAction *action : guarded->actions()) {

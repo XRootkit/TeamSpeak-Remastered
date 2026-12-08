@@ -1716,7 +1716,13 @@ void applyWorkspaceLayout(QMainWindow *window, const QJsonObject &configuration,
         chat->setMinimumWidth(0);
 
         // 聊天标签移到上方，原标签对象与关闭、右键行为不变；右栏中聊天留白更紧凑
-        if (auto *chatTabs = chat->findChild<QTabWidget *>(QStringLiteral("ChatTabWidget"))) chatTabs->setTabPosition(QTabWidget::North);
+        if (auto *chatTabs = chat->findChild<QTabWidget *>(QStringLiteral("ChatTabWidget"))) {
+            chatTabs->setTabPosition(QTabWidget::North);
+            // 3.7.9：标签放不下时不再横向滚动（滚动会把前面的标签裁成半截并出现 ‹ › 箭头），改为均匀缩短并省略文字
+            chatTabs->setUsesScrollButtons(false);
+            chatTabs->setElideMode(Qt::ElideRight);
+            if (QTabBar *bar = chatTabs->tabBar()) bar->setExpanding(false);
+        }
         if (chat->layout()) {
             chat->layout()->setContentsMargins(10, 0, 10, 10);
             chat->layout()->setSpacing(6);

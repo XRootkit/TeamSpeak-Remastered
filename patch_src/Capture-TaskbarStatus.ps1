@@ -20,7 +20,7 @@ try {
     }
 
     $versionRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-    $clientPath = [IO.Path]::GetFullPath((Join-Path $versionRoot 'teamspeak_3.7.8\ts3client_win64.exe'))
+    $clientPath = [IO.Path]::GetFullPath((Join-Path $versionRoot 'teamspeak_3.7.9\ts3client_win64.exe'))
     if (-not (Test-Path -LiteralPath $clientPath -PathType Leaf)) {
         throw '未找到本版客户端。请保留脚本与版本目录的原有位置。'
     }

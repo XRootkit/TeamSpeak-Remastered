@@ -1,10 +1,10 @@
 ﻿# 构建 TeamSpeak Remastered 发布产物：win64 压缩包 + 安装程序（作者 @Rootkit）
-# 用法：.\installer\Build-Installer.ps1 -ClientDirectory <已应用补丁的 teamspeak_3.7.8 目录> -OutputDirectory <输出目录>
+# 用法：.\installer\Build-Installer.ps1 -ClientDirectory <已应用补丁的 teamspeak_<版本> 目录> -OutputDirectory <输出目录>
 # 只需要 Windows 自带的 .NET Framework 4.x 编译器 csc.exe，不需要额外安装工具。
 param(
     [Parameter(Mandatory)][string]$ClientDirectory,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [string]$Version = '3.7.8'
+    [string]$Version = '3.7.9'
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem

@@ -1,4 +1,4 @@
-﻿# 界面补丁源码（3.7.8）
+﻿# 界面补丁源码（3.7.9）
 
 主程序只替换图标资源（`Build-ClientIcon.ps1` + `ClientIconResources.cs`，业务代码逐字节校验不变）；其余改动在独立界面层 `ui_layer`。
 
@@ -17,10 +17,12 @@
 - `ConfigImport.cpp` + `SettingsAppearance.cpp`（3.7.7）：新客户端接受许可协议后，在 myTeamSpeak 登录框之前先弹出“导入旧配置”引导（按钮为“跳过”）。
 - `WorkspaceLayout.cpp` 中的 `RailServerButton` / `ServerRail`（3.7.6）：服务器头像悬停 ×、右键菜单、掉线灰色头像；关闭标签调用原 `ServerViewManager::onCloseTabButton(QWidget*)`，重连调用原 `onAutoreconnect()`。
 - `ui_layer/native/DevProbe.cpp`：开发期测试探针，只在构建前设置环境变量 `MACLIGHT_DEV_PROBE` 时编入；正式构建（`Build-Patch.ps1`）不要设置该变量。注意：探针的 `trigger` 直接触发菜单动作，书签窗口已打开时再次 `trigger 管理书签` 会让原客户端崩溃（真实菜单点击不会），复测请用 `openmenu` + `menupick`。`wclick <对象名> <提示前缀> x y left|middle|right|hover` 向富菜单行（`MacLightRichMenuRow`）或面板卡片（`MacLightBookmarkTile`）发送真实鼠标事件。
-- `ui_layer/MacLight/main.qss`、`chat.css`：样式模板，`${token}` 与 `${token/透明度}` 在运行时按主题替换。
+- 窗口状态（3.7.9）：`PresentationLayout.cpp` 在主窗口首次显示时用皮肤设置目录的 `window-state.json`（Qt `saveGeometry`，含位置、大小与最大化）恢复窗口；没有记录时才用默认尺寸。窗口移动、缩放、最大化/还原后约 0.6 秒保存，关闭与退出时立即保存。
+- 菜单首次弹出宽度（3.7.9）：`BookmarkAppearance.cpp` 的 `fitMenuAfterShow` 在菜单弹出后核对窗口宽度与布局建议宽度，窗口偏窄时补齐（首次弹出时样式尚未生效，窗口会比菜单项窄，右侧被切掉）。
+- 聊天标签（3.7.9）：`WorkspaceLayout.cpp` 对 `ChatTabWidget` 关闭滚动按钮、文字右侧省略，标签放不下时均匀缩短，不再出现半截标签与 ‹ › 箭头。探针新增 `grabmenu <名>`：按真实屏幕像素截取可见菜单并输出菜单尺寸、建议尺寸与各富行宽度。- `ui_layer/MacLight/main.qss`、`chat.css`：样式模板，`${token}` 与 `${token/透明度}` 在运行时按主题替换。
 - `ui_layer/native/StatusBadgeIcons.cpp`：任务栏与托盘状态图标（黑三底图 + 状态角标）。`ReadableText.cpp`：聊天与资料文字的可读性修正。
 - `ui_layer/MacLight/app-icon/`：软件图标（黑二）矢量源 `client.svg`，`Build-AppIcon.ps1` 由它生成各尺寸 PNG 与 `client.ico`。
-- `payload/`：3.7.8 的四个文件；`baseline_previous/`：用于还原的 3.7.7 对应文件；`patch-manifest.json`：两组文件的 SHA256。
+- `payload/`：3.7.9 的四个文件；`baseline_previous/`：用于还原的 3.7.8 对应文件；`patch-manifest.json`：两组文件的 SHA256。
 
 `Build-DpiManifest.ps1`、`Build-UserConfigDefault.ps1` 等为早期版本修改主程序时的源码，本版未使用，保留备查。
 
@@ -32,6 +34,6 @@
 .\patch_src\Build-Patch.ps1 -QtDirectory 'C:\Qt\5.15.2\msvc2019_64' -CompilerPath 'C:\BuildTools\VC\Tools\MSVC\14.29.30133\bin\Hostx64\x64\cl.exe' -EnvironmentScript 'C:\BuildTools\VC\Auxiliary\Build\vcvarsall.bat'
 ```
 
-脚本依次编译界面 DLL 与资源包到临时目录，复制到 `payload/`，以上一版 `Patch_20261208_v3.7.7` 为还原基线并据其主程序重建图标资源（也可用 `-BaselineDirectory` 指定），写入清单并应用到 `teamspeak_3.7.8`，并生成 `teamspeak_3.7.8.tar`。`vcvarsall.bat` 需要 `vswhere.exe`，脚本会自动把 Visual Studio Installer 目录加入 PATH。
+脚本依次编译界面 DLL 与资源包到临时目录，复制到 `payload/`，以上一版 `Patch_20261208_v3.7.8` 为还原基线并据其主程序重建图标资源（也可用 `-BaselineDirectory` 指定），写入清单并应用到 `teamspeak_3.7.9`，并生成 `teamspeak_3.7.9.tar`。`vcvarsall.bat` 需要 `vswhere.exe`，脚本会自动把 Visual Studio Installer 目录加入 PATH。
 
-下一个版本请新建 `Patch_<当天日期>_v3.7.9`，并同步修改 `ui_layer/MacLight/skin-version.json`、`Build-Patch.ps1` 中的运行目录名与版本号。
+下一个版本请新建 `Patch_<当天日期>_v3.7.10`，并同步修改 `ui_layer/MacLight/skin-version.json`、`Build-Patch.ps1` 中的运行目录名与版本号。

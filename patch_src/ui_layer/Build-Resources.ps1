@@ -6,7 +6,7 @@
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($ThemeDirectory)) { $ThemeDirectory = Join-Path $PSScriptRoot 'MacLight' }
-if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $PSScriptRoot '..\..\teamspeak_3.7.8\ui_layer' }
+if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $PSScriptRoot '..\..\teamspeak_3.7.9\ui_layer' }
 $themeRoot = (Resolve-Path -LiteralPath $ThemeDirectory).Path.TrimEnd('\', '/')
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 $clientExecutable = Join-Path (Split-Path -Parent $outputRoot) 'ts3client_win64.exe'
