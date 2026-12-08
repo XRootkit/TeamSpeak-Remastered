@@ -1,0 +1,484 @@
+﻿param([string]$RequestPath)
+Set-StrictMode -Version Latest
+$ErrorActionPreference='Stop'
+
+# 资源只在用户确认后导出到私有 TEMP 任务目录；不包含任何用户配置。
+$bootstrapStatus=$null
+$expectedRequest=$null
+$ownDirectory=$null
+if($MyInvocation.InvocationName-ne'.') {
+    try {
+        $ownDirectory=[IO.Path]::GetFullPath($PSScriptRoot)
+        if([IO.Path]::GetFileName($ownDirectory)-notmatch'\AMacLightConfigImport-[a-f0-9]{32}\z'){throw '导入任务位置无效。'}
+        $bootstrapStatus=[IO.Path]::Combine($ownDirectory,'status.json')
+        $expectedRequest=[IO.Path]::Combine($ownDirectory,'request.json')
+        if(-not[string]::Equals([IO.Path]::GetFullPath($RequestPath),$expectedRequest,[StringComparison]::OrdinalIgnoreCase)){throw '导入任务参数不一致。'}
+        [IO.File]::WriteAllText($bootstrapStatus,('{"state":"preparing","message":"正在准备安全导入组件，当前配置未改。","canRestart":true}'),[Text.UTF8Encoding]::new($false))
+    }catch{
+        # 启动预检也给出明确失败状态，不输出配置内容或临时诊断快照。
+        $startupMessage='导入任务启动预检失败，未请求客户端退出，当前配置未改。请检查临时目录权限和任务参数。'
+        if($null-ne$bootstrapStatus){try{[IO.File]::WriteAllText($bootstrapStatus,('{"state":"failed","message":"'+$startupMessage+'","canRestart":true}'),[Text.UTF8Encoding]::new($false))}catch{}}
+        try{[Console]::Error.WriteLine($startupMessage)}catch{}
+        exit 1
+    }
+}
+try {
+if ($null -eq ('MacLightProfileImportSession' -as [type])) {
+Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Text;
+using System.Linq;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+public sealed class MacLightImportResult {
+    public string BackupDirectory;
+    public int FileCount;
+    public int DatabaseCount;
+}
+public sealed class MacLightImportFailure : Exception {
+    public readonly bool RollbackFailed;
+    public MacLightImportFailure(string text, bool rollbackFailed=false) : base(text) { RollbackFailed=rollbackFailed; }
+}
+public sealed class MacLightProfileImportSession : IDisposable {
+    [StructLayout(LayoutKind.Sequential)] struct FileInformation {
+        public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation,Access,Write;
+        public uint Volume,SizeHigh,SizeLow,Links,IndexHigh,IndexLow;
+    }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern SafeFileHandle CreateFile(string name,uint access,uint share,IntPtr security,uint disposition,uint flags,IntPtr template);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern uint GetFinalPathNameByHandle(SafeFileHandle file,StringBuilder name,uint count,uint flags);
+    [DllImport("kernel32.dll",SetLastError=true)] static extern bool GetFileInformationByHandle(SafeFileHandle file,out FileInformation information);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool CreateDirectory(string name,IntPtr security);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern uint GetDriveType(string root);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_open_v2(byte[] name,out IntPtr database,int flags,IntPtr vfs);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_close(IntPtr database);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern IntPtr sqlite3_backup_init(IntPtr destination,byte[] destinationName,IntPtr source,byte[] sourceName);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_backup_step(IntPtr backup,int pages);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_backup_finish(IntPtr backup);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_prepare_v2(IntPtr database,byte[] sql,int length,out IntPtr statement,IntPtr tail);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_step(IntPtr statement);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern IntPtr sqlite3_column_text(IntPtr statement,int column);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_finalize(IntPtr statement);
+
+    sealed class Entry { public string Relative,Full; public bool Directory; public long Size,Write; }
+    sealed class Locked : IDisposable {
+        public Entry Entry; public FileStream Stream; public FileInformation Information;
+        public void Dispose() { if(Stream!=null) { Stream.Dispose(); Stream=null; } }
+    }
+    readonly Dictionary<string,Locked> sourceLocks=new Dictionary<string,Locked>(StringComparer.OrdinalIgnoreCase);
+    readonly string source,target,identifier;
+    bool disposed;
+    public string SourceDirectory { get { return source; } }
+    public string TargetDirectory { get { return target; } }
+    public string StageDirectory { get { return Path.Combine(Path.GetDirectoryName(target),Path.GetFileName(target)+".import-stage-"+identifier); } }
+    public string BackupDirectory { get { return Path.Combine(Path.GetDirectoryName(target),Path.GetFileName(target)+".import-backup-"+identifier); } }
+    public string RetiredDirectory { get { return Path.Combine(Path.GetDirectoryName(target),Path.GetFileName(target)+".import-retired-"+identifier); } }
+
+    static byte[] Utf8(string text) { return Encoding.UTF8.GetBytes(text+"\0"); }
+    static void Fail(string text) { throw new MacLightImportFailure(text); }
+    static bool Under(string child,string parent) { return child.StartsWith(parent.TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase); }
+    static void NoLinks(string path) {
+        string current=Path.GetFullPath(path);
+        while(!String.IsNullOrEmpty(current)) {
+            if((File.GetAttributes(current)&FileAttributes.ReparsePoint)!=0) Fail("配置路径包含链接或重解析点，未开始导入。");
+            DirectoryInfo parent=Directory.GetParent(current); if(parent==null) break; current=parent.FullName;
+        }
+    }
+    public static string LocalDirectory(string path) {
+        if(String.IsNullOrWhiteSpace(path)||path.IndexOf('\0')>=0||path.Length<3||!Char.IsLetter(path[0])||path[1]!=':'||(path[2]!='\\'&&path[2]!='/')) { Fail("只能选择本地磁盘上的绝对配置目录。"); }
+        string full=Path.GetFullPath(path).TrimEnd('\\','/');
+        if(!Directory.Exists(full)||full.Length<4||full.Length>220) Fail("配置目录不存在、为磁盘根目录或路径过长。");
+        uint drive=GetDriveType(Path.GetPathRoot(full)); if(drive!=2&&drive!=3) Fail("暂不支持网络或特殊设备上的配置目录。");
+        NoLinks(full);
+        using(SafeFileHandle handle=CreateFile(full,0x80,7,IntPtr.Zero,3,0x02000000,IntPtr.Zero)) {
+            if(handle.IsInvalid) Fail("无法核实配置目录的真实位置。");
+            var buffer=new StringBuilder(32768);uint n=GetFinalPathNameByHandle(handle,buffer,(uint)buffer.Capacity,0);
+            if(n==0||n>=buffer.Capacity) Fail("无法核实配置目录的真实位置。");
+            string real=buffer.ToString();
+            if(real.StartsWith(@"\\?\UNC\",StringComparison.OrdinalIgnoreCase)) Fail("暂不支持网络配置目录。");
+            if(real.StartsWith(@"\\?\",StringComparison.Ordinal)) real=real.Substring(4);
+            full=Path.GetFullPath(real).TrimEnd('\\','/');
+        }
+        NoLinks(full); return full;
+    }
+    public static void RequireProfileDirectory(string path,string clientDirectory=null) {
+        var protectedRoots=new List<string>();
+        foreach(string name in new[]{"USERPROFILE","APPDATA","LOCALAPPDATA","WINDIR","ProgramFiles","ProgramFiles(x86)","ProgramData"}) {
+            string root=Environment.GetEnvironmentVariable(name);
+            if(!String.IsNullOrEmpty(root)) {
+                string normalized=Path.GetFullPath(root).TrimEnd('\\','/');
+                // 保护根只参与拒绝判定，不要求有权限打开系统或用户家目录句柄。
+                try {if(Directory.Exists(root))normalized=LocalDirectory(root);}catch(MacLightImportFailure) { }
+                protectedRoots.Add(normalized);
+            }
+        }
+        if(!String.IsNullOrEmpty(clientDirectory))protectedRoots.Add(LocalDirectory(clientDirectory));
+        foreach(string root in protectedRoots)if(String.Equals(path,root,StringComparison.OrdinalIgnoreCase)||Under(root,path))Fail("不能导入或替换用户、系统及程序根目录，请选择专用的 TeamSpeak 配置子目录。");
+    }
+    public static string LocalFile(string path) {
+        string directory=LocalDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));string file=Path.Combine(directory,Path.GetFileName(path));NoLinks(file);
+        using(SafeFileHandle handle=CreateFile(file,0x80,7,IntPtr.Zero,3,0x00200000,IntPtr.Zero)) {
+            var buffer=new StringBuilder(32768);uint n=handle.IsInvalid?0:GetFinalPathNameByHandle(handle,buffer,(uint)buffer.Capacity,0);
+            if(n==0||n>=buffer.Capacity)Fail("无法核实客户端程序的真实位置。");
+            string real=buffer.ToString();if(!real.StartsWith(@"\\?\",StringComparison.Ordinal)||real.StartsWith(@"\\?\UNC\",StringComparison.OrdinalIgnoreCase))Fail("客户端程序不在本地磁盘。");
+            return Path.GetFullPath(real.Substring(4));
+        }
+    }
+    static List<Entry> Scan(string root) {
+        var entries=new List<Entry>();var pending=new Stack<string>();pending.Push(root);
+        while(pending.Count!=0) {
+            string directory=pending.Pop();
+            foreach(string name in Directory.EnumerateFileSystemEntries(directory)) {
+                FileAttributes attributes=File.GetAttributes(name);
+                if((attributes&FileAttributes.ReparsePoint)!=0) Fail("配置目录内包含链接，导入已取消。");
+                string relative=name.Substring(root.Length+1);
+                if(name.Length>240||relative.IndexOf(':')>=0) Fail("配置文件路径不受支持，导入已取消。");
+                var entry=new Entry{Relative=relative,Full=name,Directory=(attributes&FileAttributes.Directory)!=0};
+                if(entry.Directory) pending.Push(name);
+                else {var file=new FileInfo(name);entry.Size=file.Length;entry.Write=file.LastWriteTimeUtc.Ticks;}
+                entries.Add(entry); if(entries.Count>100000) Fail("配置文件数量过多，导入已取消。");
+            }
+        }
+        return entries.OrderBy(e=>e.Relative,StringComparer.OrdinalIgnoreCase).ToList();
+    }
+    static Locked Lock(Entry entry,FileShare sharing) {
+        NoLinks(entry.Full);
+        FileStream stream=null;
+        try {
+            stream=new FileStream(entry.Full,FileMode.Open,FileAccess.Read,sharing);
+            FileInformation info;
+            if(!GetFileInformationByHandle(stream.SafeFileHandle,out info)||info.Links!=1) Fail("配置文件有硬链接或无法核实身份，导入已取消。");
+            return new Locked{Entry=entry,Stream=stream,Information=info};
+        } catch(MacLightImportFailure) { if(stream!=null)stream.Dispose();throw; }
+        catch { if(stream!=null)stream.Dispose();Fail("配置文件正在使用或无法独占读取，请关闭使用该目录的所有客户端后重试。");return null; }
+    }
+    static void Close(Dictionary<string,Locked> files) { foreach(Locked file in files.Values) file.Dispose();files.Clear(); }
+    static void RequireInstalledIdentity(string path,Locked expected) {
+        NoLinks(path);
+        using(SafeFileHandle handle=CreateFile(path,0x80,7,IntPtr.Zero,3,0x00200000,IntPtr.Zero)) {
+            FileInformation actual;
+            if(handle.IsInvalid||!GetFileInformationByHandle(handle,out actual)||
+               (actual.Attributes&(uint)FileAttributes.ReparsePoint)!=0||actual.Links!=1||
+               actual.Volume!=expected.Information.Volume||actual.IndexHigh!=expected.Information.IndexHigh||
+               actual.IndexLow!=expected.Information.IndexLow) Fail("目标路径与已核验的导入文件不一致，正在回退。");
+        }
+    }
+    static Dictionary<string,Locked> LockAll(List<Entry> entries,FileShare sharing,Dictionary<string,Locked> existing=null) {
+        var files=existing??new Dictionary<string,Locked>(StringComparer.OrdinalIgnoreCase);
+        try { foreach(Entry e in entries) if(!e.Directory&&!files.ContainsKey(e.Relative)) files.Add(e.Relative,Lock(e,sharing));return files; }
+        catch { Close(files);throw; }
+    }
+    static bool SqliteHeader(FileStream stream) {
+        byte[] bytes=new byte[16];stream.Position=0;int n=stream.Read(bytes,0,bytes.Length);stream.Position=0;
+        return n==16&&Encoding.ASCII.GetString(bytes)=="SQLite format 3\0";
+    }
+    static byte[] Hash(FileStream stream) { stream.Position=0;using(var sha=SHA256.Create()) {byte[] result=sha.ComputeHash(stream);stream.Position=0;return result;} }
+    static void CheckCancelled(Func<bool> cancelled) { if(cancelled!=null&&cancelled()) throw new OperationCanceledException("用户取消了导入。"); }
+    static void Progress(Action<string> phase,string name) { if(phase!=null)phase(name); }
+    static void QuickCheck(IntPtr database) {
+        IntPtr statement;
+        if(sqlite3_prepare_v2(database,Utf8("PRAGMA quick_check"),-1,out statement,IntPtr.Zero)!=0) Fail("SQLite 一致性检查无法执行。");
+        try {
+            if(sqlite3_step(statement)!=100) Fail("SQLite 一致性检查未通过，原配置未替换。");
+            IntPtr text=sqlite3_column_text(statement,0);
+            if(text==IntPtr.Zero||Marshal.ReadByte(text)!=111||Marshal.ReadByte(text,1)!=107||Marshal.ReadByte(text,2)!=0||sqlite3_step(statement)!=101) Fail("SQLite 一致性检查未通过，原配置未替换。");
+        } finally { sqlite3_finalize(statement); }
+    }
+    static void RequireTeamSpeakSchema(string file) {
+        IntPtr database=IntPtr.Zero,statement=IntPtr.Zero;
+        try {
+            if(sqlite3_open_v2(Utf8(file),out database,1|0x40000,IntPtr.Zero)!=0)Fail("无法核实旧配置数据库结构。");
+            if(sqlite3_prepare_v2(database,Utf8("PRAGMA table_info(General)"),-1,out statement,IntPtr.Zero)!=0)Fail("无法核实旧配置数据库结构。");
+            var columns=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int state;
+            while((state=sqlite3_step(statement))==100) {
+                IntPtr text=sqlite3_column_text(statement,1);if(text==IntPtr.Zero)continue;
+                var bytes=new List<byte>();for(int i=0;i<256;i++){byte b=Marshal.ReadByte(text,i);if(b==0)break;bytes.Add(b);}
+                columns.Add(Encoding.UTF8.GetString(bytes.ToArray()));
+            }
+            if(state!=101||!new[]{"timestamp","key","value"}.All(columns.Contains))Fail("所选 settings.db 不符合 TeamSpeak 配置结构，当前配置未替换。");
+        } finally {if(statement!=IntPtr.Zero)sqlite3_finalize(statement);if(database!=IntPtr.Zero)sqlite3_close(database);}
+    }
+    static void NormalizeDatabase(string file,string stage) {
+        string output=file+".import-normalized";
+        if(File.Exists(output)||!Under(output,stage)) Fail("数据库暂存位置冲突。");
+        IntPtr input=IntPtr.Zero,destination=IntPtr.Zero,backup=IntPtr.Zero;
+        try {
+            if(sqlite3_open_v2(Utf8(file),out input,2|0x40000,IntPtr.Zero)!=0) Fail("无法打开数据库暂存副本。");
+            QuickCheck(input);
+            if(sqlite3_open_v2(Utf8(output),out destination,2|4|0x40000,IntPtr.Zero)!=0) Fail("无法创建一致数据库副本。");
+            backup=sqlite3_backup_init(destination,Utf8("main"),input,Utf8("main"));
+            if(backup==IntPtr.Zero||sqlite3_backup_step(backup,-1)!=101) Fail("SQLite 安全备份失败，原配置未替换。");
+            int finish=sqlite3_backup_finish(backup);backup=IntPtr.Zero;if(finish!=0) Fail("SQLite 安全备份未完成。");
+            QuickCheck(destination);
+        } finally {
+            if(backup!=IntPtr.Zero)sqlite3_backup_finish(backup);
+            if(destination!=IntPtr.Zero)sqlite3_close(destination);
+            if(input!=IntPtr.Zero)sqlite3_close(input);
+        }
+        foreach(string name in new[]{file,file+"-wal",file+"-shm",file+"-journal"}) if(File.Exists(name)) { if(!Under(name,stage))Fail("数据库清理位置越界。");NoLinks(name);File.Delete(name); }
+        File.Move(output,file);
+    }
+    static void PrivateDirectory(string root) {
+        if(!CreateDirectory(root,IntPtr.Zero)) Fail("导入暂存位置已存在或不可创建。");
+        var security=new DirectorySecurity();security.SetAccessRuleProtection(true,false);
+        security.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User,FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid,null),FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
+        Directory.SetAccessControl(root,security);
+    }
+    static void RemoveOwnedStage(string stage,string target) {
+        string parent=Path.GetDirectoryName(target);
+        if(!String.Equals(Path.GetDirectoryName(stage),parent,StringComparison.OrdinalIgnoreCase)||!Path.GetFileName(stage).StartsWith(Path.GetFileName(target)+".import-stage-",StringComparison.Ordinal)) Fail("暂存清理边界校验失败。");
+        if(Directory.Exists(stage)) {NoLinks(stage);Scan(stage);Directory.Delete(stage,true);}
+    }
+    static void RemoveOwnedDirectory(string directory,string expected) {
+        if(!String.Equals(Path.GetFullPath(directory),Path.GetFullPath(expected),StringComparison.OrdinalIgnoreCase))Fail("导入清理位置越界。");
+        if(Directory.Exists(directory)){NoLinks(directory);Scan(directory);Directory.Delete(directory,true);}
+    }
+    static void CopyLocked(string destination,Locked file,Func<bool> cancelled) {
+        file.Stream.Position=0;
+        using(var output=new FileStream(destination,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+            byte[] buffer=new byte[1024*1024];int count;
+            while((count=file.Stream.Read(buffer,0,buffer.Length))>0){CheckCancelled(cancelled);output.Write(buffer,0,count);}
+            output.Flush(true);
+        }
+        if(file.Stream.Length!=file.Entry.Size)Fail("复制过程中配置文件发生变化。");
+        File.SetLastWriteTimeUtc(destination,new DateTime(file.Entry.Write,DateTimeKind.Utc));
+    }
+    static void CreateTree(string root,List<Entry> entries) {
+        foreach(Entry e in entries.Where(e=>e.Directory).OrderBy(e=>e.Relative.Length)) {
+            string path=Path.Combine(root,e.Relative);NoLinks(Path.GetDirectoryName(path));
+            if(File.Exists(path))Fail("配置目录与文件发生冲突，正在回退。");
+            Directory.CreateDirectory(path);NoLinks(path);
+        }
+    }
+    static void RemoveEmptyTree(string root) {
+        foreach(Entry e in Scan(root).Where(e=>e.Directory).OrderByDescending(e=>e.Relative.Length)) {
+            NoLinks(e.Full);if(!Directory.EnumerateFileSystemEntries(e.Full).Any())Directory.Delete(e.Full,false);
+        }
+    }
+    static void MoveLocked(string from,string to,Locked file) {
+        RequireInstalledIdentity(from,file);NoLinks(Path.GetDirectoryName(to));
+        if(File.Exists(to)||Directory.Exists(to))Fail("配置目标路径发生变化，正在回退。");
+        File.Move(from,to);
+    }
+
+    public MacLightProfileImportSession(string from,string to,string jobId) {
+        Guid parsed;if(!Guid.TryParseExact(jobId,"N",out parsed)) Fail("导入任务标识无效。");
+        source=LocalDirectory(from);target=LocalDirectory(to);identifier=jobId.ToLowerInvariant();
+        RequireProfileDirectory(source);RequireProfileDirectory(target);
+        if(String.Equals(source,target,StringComparison.OrdinalIgnoreCase)||Under(source,target)||Under(target,source)) Fail("源目录和当前目录不能相同，也不能互为子目录。");
+        string marker=Path.Combine(source,"settings.db");
+        if(!File.Exists(marker)) Fail("所选目录不是旧配置目录：缺少标准数据库标记。");
+        try {
+            foreach(string suffix in new[]{"","-wal","-shm","-journal"}) {
+                string name=marker+suffix;if(!File.Exists(name))continue;
+                var info=new FileInfo(name);var e=new Entry{Relative="settings.db"+suffix,Full=name,Size=info.Length,Write=info.LastWriteTimeUtc.Ticks};
+                sourceLocks.Add(e.Relative,Lock(e,FileShare.None));
+            }
+            if(!SqliteHeader(sourceLocks["settings.db"].Stream)) Fail("标准数据库格式不受支持，未开始导入。");
+            if(Directory.Exists(StageDirectory)||Directory.Exists(BackupDirectory)||Directory.Exists(RetiredDirectory)||File.Exists(StageDirectory)||File.Exists(BackupDirectory)||File.Exists(RetiredDirectory)) Fail("导入备份或暂存目录已存在。");
+        } catch { Dispose();throw; }
+    }
+    public MacLightImportResult Import(Action<string> phase,Func<bool> cancelled) {
+        if(disposed)Fail("导入任务已关闭。");
+        string stage=StageDirectory,backup=BackupDirectory,retired=RetiredDirectory;
+        bool stageOwned=false,backupOwned=false,backupComplete=false,retiredOwned=false,targetMutated=false,retainRetired=false,committed=false;
+        Dictionary<string,Locked> targetLocks=null,stageLocks=null,backupLocks=null;
+        List<Entry> targetEntries=null,stageEntries=null;
+        var movedOriginal=new List<string>();var installed=new List<string>();
+        Dictionary<string,byte[]> originalHashes=null;
+        try {
+            CheckCancelled(cancelled);Progress(phase,"正在检查配置文件");
+            List<Entry> entries=Scan(source);LockAll(entries,FileShare.None,sourceLocks);
+            targetEntries=Scan(target);targetLocks=LockAll(targetEntries,FileShare.Delete);
+            originalHashes=targetLocks.ToDictionary(f=>f.Key,f=>Hash(f.Value.Stream),StringComparer.OrdinalIgnoreCase);
+            long total=0;foreach(Entry e in entries) if(!e.Directory) {total=checked(total+e.Size);if(total>64L*1024*1024*1024)Fail("配置资料超过安全导入上限。");}
+            long oldTotal=0;foreach(Entry e in targetEntries)if(!e.Directory){oldTotal=checked(oldTotal+e.Size);if(oldTotal>64L*1024*1024*1024)Fail("当前配置超过安全备份上限。");}
+            var drive=new DriveInfo(Path.GetPathRoot(target));if(drive.AvailableFreeSpace<checked(total*2+oldTotal+64L*1024*1024))Fail("磁盘空间不足，无法创建安全暂存和完整备份。");
+            PrivateDirectory(stage);stageOwned=true;Progress(phase,"正在建立旧配置的一致副本");
+            foreach(Entry e in entries) {
+                CheckCancelled(cancelled);string destination=Path.GetFullPath(Path.Combine(stage,e.Relative));if(!Under(destination,stage))Fail("源文件相对路径越界。");
+                if(e.Directory)Directory.CreateDirectory(destination);
+                else {
+                    Directory.CreateDirectory(Path.GetDirectoryName(destination));Locked locked=sourceLocks[e.Relative];locked.Stream.Position=0;
+                    using(var output=new FileStream(destination,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+                        byte[] buffer=new byte[1024*1024];int count;while((count=locked.Stream.Read(buffer,0,buffer.Length))>0){CheckCancelled(cancelled);output.Write(buffer,0,count);}output.Flush(true);
+                    }
+                    if(locked.Stream.Length!=e.Size||new FileInfo(e.Full).LastWriteTimeUtc.Ticks!=e.Write)Fail("复制过程中源配置发生变化。");
+                    File.SetLastWriteTimeUtc(destination,new DateTime(e.Write,DateTimeKind.Utc));
+                }
+            }
+            var after=Scan(source);if(entries.Count!=after.Count||!entries.Select(e=>e.Relative).SequenceEqual(after.Select(e=>e.Relative),StringComparer.OrdinalIgnoreCase))Fail("复制过程中源目录发生变化。");
+            CheckCancelled(cancelled);Progress(phase,"正在核对并归一化 SQLite 数据库");
+            int databases=0;
+            foreach(Entry e in Scan(stage).Where(e=>!e.Directory).ToList()) {
+                CheckCancelled(cancelled);if(!File.Exists(e.Full))continue;
+                bool sqlite;using(var f=new FileStream(e.Full,FileMode.Open,FileAccess.Read,FileShare.Read))sqlite=SqliteHeader(f);
+                if(sqlite){NormalizeDatabase(e.Full,stage);databases++;}
+            }
+            RequireTeamSpeakSchema(Path.Combine(stage,"settings.db"));
+            stageEntries=Scan(stage);stageLocks=LockAll(stageEntries,FileShare.Delete);
+            var hashes=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);foreach(var file in stageLocks)hashes.Add(file.Key,Hash(file.Value.Stream));
+            CheckCancelled(cancelled);Progress(phase,"正在备份当前配置");
+            NoLinks(source);NoLinks(target);NoLinks(stage);
+            var targetNow=Scan(target);
+            if(!targetEntries.Select(e=>e.Relative).SequenceEqual(targetNow.Select(e=>e.Relative),StringComparer.OrdinalIgnoreCase))Fail("当前配置目录发生变化，尚未替换资料。");
+            PrivateDirectory(backup);backupOwned=true;CreateTree(backup,targetEntries);
+            foreach(var file in targetLocks) {
+                CheckCancelled(cancelled);CopyLocked(Path.Combine(backup,file.Key),file.Value,cancelled);
+            }
+            backupLocks=LockAll(Scan(backup),FileShare.Delete);
+            if(backupLocks.Count!=targetLocks.Count)Fail("当前配置备份数量核对失败，尚未替换资料。");
+            foreach(var file in backupLocks) {
+                RequireInstalledIdentity(Path.Combine(backup,file.Key),file.Value);
+                if(!Hash(file.Value.Stream).SequenceEqual(originalHashes[file.Key]))Fail("当前配置备份内容核对失败，尚未替换资料。");
+            }
+            // 完整备份已持锁、刷新并核验；此后即使任务被终止，也保留可手动恢复的全部旧资料。
+            backupComplete=true;Progress(phase,"完整备份已核验，正在暂存当前配置");
+            PrivateDirectory(retired);retiredOwned=true;CreateTree(retired,targetEntries);targetMutated=true;
+            // Windows 不允许移动仍有打开子文件的目录；逐文件移动可以始终保留独占读写锁。
+            foreach(var file in targetLocks) {
+                CheckCancelled(cancelled);string name=file.Key;
+                MoveLocked(Path.Combine(target,name),Path.Combine(retired,name),file.Value);movedOriginal.Add(name);
+            }
+            RemoveEmptyTree(target);
+            CheckCancelled(cancelled);Progress(phase,"当前配置已备份，正在安全替换");
+            CreateTree(target,stageEntries);
+            foreach(var file in stageLocks) {
+                CheckCancelled(cancelled);string name=file.Key;
+                MoveLocked(Path.Combine(stage,name),Path.Combine(target,name),file.Value);installed.Add(name);
+            }
+            CheckCancelled(cancelled);Progress(phase,"正在核对导入结果");
+            List<Entry> installedEntries=Scan(target);if(installedEntries.Count(e=>!e.Directory)!=stageLocks.Count)Fail("导入文件数量核对失败。");
+            foreach(var file in stageLocks) {
+                RequireInstalledIdentity(Path.Combine(target,file.Key),file.Value);
+                if(!Hash(file.Value.Stream).SequenceEqual(hashes[file.Key]))Fail("导入内容核对失败。");
+            }
+            foreach(var file in targetLocks) {
+                RequireInstalledIdentity(Path.Combine(retired,file.Key),file.Value);
+                if(!Hash(file.Value.Stream).SequenceEqual(originalHashes[file.Key]))Fail("原配置备份核对失败。");
+            }
+            foreach(var file in backupLocks) {
+                RequireInstalledIdentity(Path.Combine(backup,file.Key),file.Value);
+                if(!Hash(file.Value.Stream).SequenceEqual(originalHashes[file.Key]))Fail("完整备份内容核对失败。");
+            }
+            committed=true;
+            // 提交后的进度提示是尽力通知，不能把通知失败误报成资料回退。
+            try { Progress(phase,"导入完成"); } catch { }
+            return new MacLightImportResult{BackupDirectory=backup,FileCount=stageLocks.Count,DatabaseCount=databases};
+        } catch(Exception error) {
+            bool rollbackFailed=false;
+            if(!committed&&targetMutated) {
+                try {
+                    foreach(string name in installed.AsEnumerable().Reverse())MoveLocked(Path.Combine(target,name),Path.Combine(stage,name),stageLocks[name]);
+                    // 任何不属于事务的新文件都不能覆盖或删除；此时保留备份并拒绝自动重启。
+                    var remaining=Scan(target).Where(e=>!e.Directory).ToList();
+                    if(remaining.Any(e=>!targetLocks.ContainsKey(e.Relative)||movedOriginal.Contains(e.Relative,StringComparer.OrdinalIgnoreCase)))throw new IOException();
+                    foreach(Entry e in remaining)RequireInstalledIdentity(e.Full,targetLocks[e.Relative]);
+                    RemoveEmptyTree(target);CreateTree(target,targetEntries);
+                    foreach(string name in movedOriginal.AsEnumerable().Reverse())MoveLocked(Path.Combine(retired,name),Path.Combine(target,name),targetLocks[name]);
+                    foreach(var file in targetLocks) {
+                        RequireInstalledIdentity(Path.Combine(target,file.Key),file.Value);
+                        if(!Hash(file.Value.Stream).SequenceEqual(originalHashes[file.Key]))throw new IOException();
+                    }
+                }catch{rollbackFailed=true;}
+            }
+            if(rollbackFailed){retainRetired=true;throw new MacLightImportFailure("导入失败且自动回退未完成。完整原配置备份仍保留，请先恢复备份再启动客户端。",true);}
+            if(error is OperationCanceledException)throw new OperationCanceledException("导入已取消，原配置保持不变。");
+            if(error is MacLightImportFailure)throw;
+            throw new MacLightImportFailure("导入失败，已保留或恢复当前配置。请检查权限、占用和磁盘空间后重试。");
+        } finally {
+            if(stageLocks!=null)Close(stageLocks);if(targetLocks!=null)Close(targetLocks);if(backupLocks!=null)Close(backupLocks);
+            if(stageOwned&&!committed&&Directory.Exists(stage)) {try{RemoveOwnedStage(stage,target);}catch{}}
+            if(stageOwned&&committed&&Directory.Exists(stage)) {try{RemoveEmptyTree(stage);Directory.Delete(stage,false);}catch{}}
+            if(retiredOwned&&!retainRetired){try{RemoveOwnedDirectory(retired,RetiredDirectory);}catch{}}
+            if(backupOwned&&!backupComplete){try{RemoveOwnedDirectory(backup,BackupDirectory);}catch{}}
+        }
+    }
+    public void Dispose() {if(!disposed){disposed=true;Close(sourceLocks);}}
+}
+'@
+}
+}catch {
+    if($null-ne$bootstrapStatus){try{[IO.File]::WriteAllText($bootstrapStatus,('{"state":"failed","message":"无法加载系统安全导入组件，当前配置未改。请检查 Windows PowerShell、.NET 和系统 SQLite 是否可用。","canRestart":true}'),[Text.UTF8Encoding]::new($false))}catch{}}
+    if($MyInvocation.InvocationName-eq'.'){throw}
+    exit 1
+}
+
+function Write-ImportStatus([string]$Path,[string]$State,[string]$Message,[bool]$CanRestart=$true) {
+    $payload=[ordered]@{state=$State;message=$Message;canRestart=$CanRestart}|ConvertTo-Json
+    [IO.File]::WriteAllText($Path,$payload,[Text.UTF8Encoding]::new($false))
+}
+function Quote-ImportArgument([string]$Value) {
+    if($Value -notmatch '[\s"]' -and $Value.Length-ne0){return $Value}
+    return '"'+[regex]::Replace([regex]::Replace($Value,'(\\*)"','$1$1\"'),'(\\+)$','$1$1')+'"'
+}
+function Show-ImportNotice([string]$Title,[string]$Text) {
+    Add-Type -AssemblyName System.Windows.Forms
+    $form=New-Object Windows.Forms.Form;$form.Text=$Title;$form.Width=620;$form.Height=240;$form.StartPosition='CenterScreen';$form.MinimizeBox=$false;$form.MaximizeBox=$false
+    $label=New-Object Windows.Forms.Label;$label.AutoSize=$false;$label.Left=18;$label.Top=18;$label.Width=570;$label.Height=130;$label.Text=$Text
+    $button=New-Object Windows.Forms.Button;$button.Text='确定';$button.Width=90;$button.Left=490;$button.Top=155;$button.DialogResult=[Windows.Forms.DialogResult]::OK
+    $form.Controls.Add($label);$form.Controls.Add($button);$form.AcceptButton=$button;[void]$form.ShowDialog();$form.Dispose()
+}
+
+# 合成资料测试可只导入上述会话类型，不执行进程等待、目录交换或重启。
+if($MyInvocation.InvocationName-eq'.'){return}
+$session=$null;$parent=$null;$exited=$false;$restart=$false;$safeRestart=$true;$status=$null;$request=$null;$importSucceeded=$false
+try {
+    if([string]::IsNullOrWhiteSpace($RequestPath)){throw '缺少导入任务。'}
+    $requestFile=[IO.Path]::GetFullPath($RequestPath)
+    $job=[MacLightProfileImportSession]::LocalDirectory((Split-Path $requestFile -Parent))
+    $temporary=[MacLightProfileImportSession]::LocalDirectory([IO.Path]::GetTempPath())
+    if(-not$job.StartsWith($temporary+'\',[StringComparison]::OrdinalIgnoreCase)-or(Split-Path $job -Leaf)-notmatch'\AMacLightConfigImport-[a-f0-9]{32}\z'){throw '任务目录不在允许的 TEMP 边界。'}
+    $request=[IO.File]::ReadAllText($requestFile,[Text.Encoding]::UTF8)|ConvertFrom-Json
+    if($request.kind-cne'maclight-config-import-v1'){throw '导入任务格式无效。'}
+    $status=Join-Path $job 'status.json';$cancel=Join-Path $job 'cancel.flag'
+    $parent=Get-Process -Id ([int]$request.parentPid) -ErrorAction Stop
+    # 先持有真实进程句柄，再核对身份；等待过程不依赖可能复用的裸 PID。
+    $parentHandle=$parent.Handle
+    if($parent.StartTime.ToUniversalTime().Ticks-ne[long]$request.parentStartTicks-or-not[string]::Equals([MacLightProfileImportSession]::LocalFile($parent.Path),[MacLightProfileImportSession]::LocalFile([string]$request.executable),[StringComparison]::OrdinalIgnoreCase)){throw '客户端进程身份已变化，未开始导入。'}
+    if((Get-FileHash -LiteralPath ([string]$request.executable) -Algorithm SHA256).Hash.ToLowerInvariant()-cne[string]$request.executableSha256){throw '重启程序与确认时不一致。'}
+    $session=[MacLightProfileImportSession]::new([string]$request.source,[string]$request.target,[string]$request.jobId)
+    [MacLightProfileImportSession]::RequireProfileDirectory($session.SourceDirectory,(Split-Path ([string]$request.executable) -Parent))
+    [MacLightProfileImportSession]::RequireProfileDirectory($session.TargetDirectory,(Split-Path ([string]$request.executable) -Parent))
+    if(-not[string]::Equals($session.BackupDirectory,[string]$request.backup,[StringComparison]::OrdinalIgnoreCase)){throw '备份位置与确认内容不一致。'}
+    Write-ImportStatus $status 'ready' '旧配置可安全读取，正在等待客户端正常退出。'
+    $deadline=[DateTime]::UtcNow.AddMinutes(5)
+    while(-not$parent.WaitForExit(200)){
+        if(Test-Path -LiteralPath $cancel){Write-ImportStatus $status 'cancelled' '导入已取消，当前配置未改。';exit 0}
+        if([DateTime]::UtcNow-gt$deadline){Write-ImportStatus $status 'cancelled' '客户端未退出，已取消导入；当前配置未改。';exit 0}
+    }
+    $exited=$true;$restart=$true
+    if(Test-Path -LiteralPath $cancel){throw [OperationCanceledException]::new('导入已取消。')}
+    $progress=[Action[string]]{param($text)Write-ImportStatus $status 'importing' $text}
+    $cancelled=[Func[bool]]{return (Test-Path -LiteralPath $cancel)}
+    $result=$session.Import($progress,$cancelled)
+    $importSucceeded=$true
+    Write-ImportStatus $status 'completed' ('导入完成。原配置已完整保留在备份目录：'+$result.BackupDirectory)
+} catch {
+    $errorText='导入未完成；当前配置未改或已恢复。'
+    if($importSucceeded){$errorText='配置已安全导入，但结果提示无法保存。原配置备份仍完整保留。'}
+    elseif($_.Exception-is[MacLightImportFailure]){$errorText=$_.Exception.Message;$safeRestart=-not$_.Exception.RollbackFailed}
+    elseif($_.Exception.InnerException-is[MacLightImportFailure]){$errorText=$_.Exception.InnerException.Message;$safeRestart=-not$_.Exception.InnerException.RollbackFailed}
+    elseif($_.Exception-is[OperationCanceledException]-or$_.Exception.InnerException-is[OperationCanceledException]){$errorText='导入已取消，当前配置保持不变。'}
+    if($null-ne$status){Write-ImportStatus $status 'failed' $errorText $safeRestart}
+    if($exited){Show-ImportNotice '旧配置导入' ($errorText+$(if(-not$safeRestart-and$null-ne$request){[Environment]::NewLine+'备份目录：'+[string]$request.backup}else{''}))}
+} finally {
+    if($null-ne$session){$session.Dispose()}
+    if($null-ne$parent){$parent.Dispose()}
+    if($restart-and$safeRestart-and$null-ne$request){
+        try{
+            $start=New-Object Diagnostics.ProcessStartInfo
+            $start.FileName=[string]$request.executable;$start.WorkingDirectory=Split-Path $start.FileName -Parent;$start.UseShellExecute=$false
+            $start.Arguments=(@($request.arguments|ForEach-Object {Quote-ImportArgument ([string]$_)})-join' ')
+            # 只对这次重启明确继续使用刚确认的实际目录，不写用户环境或注册表。
+            $start.EnvironmentVariables['TS3_CONFIG_DIR']=[string]$request.target
+            [void][Diagnostics.Process]::Start($start)
+        }catch{Show-ImportNotice '请手动启动客户端' '资料导入或恢复已结束，但无法自动重启。请从原 EXE 手动启动。'}
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "schemaVersion":  1,
+    "family":  "teamspeak-mac-light",
+    "skinVersion":  "3.7.16",
+    "previousDisplayVersion":  "3.7.15",
+    "nextVersion":  "3.7.17",
+    "incrementPart":  "patch",
+    "windowTitle":  "TeamSpeak 3.7.16",
+    "clientVersion":  "3.7.16 [Stable] Windows",
+    "phase":  "approved-build",
+    "scope":  "仅皮肤界面显示；不改变真实通信版本、协议或版本校验数据"
+}

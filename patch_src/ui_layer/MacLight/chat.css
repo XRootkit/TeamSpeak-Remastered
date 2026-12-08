@@ -1,0 +1,47 @@
+/* 富文本样式模板（B 方案）：${token} 在运行时按主题替换；消息结构、链接行为保持原样。 */
+html, body {
+    background-color: transparent;
+    color: ${text};
+    font-family: "Microsoft YaHei UI", "Segoe UI";
+    font-size: 13px;
+    font-weight: 400;
+}
+p { margin: 3px 0px; padding: 0px; }
+a, .TextMessage_UserLink, .TextMessage_ChannelLink, .TextMessage_ServerLink, .TextMessage_OfflineLink {
+    color: ${accent};
+    font-weight: 400;
+    text-decoration: none;
+}
+.TextMessage_Text, .TextMessage_Message, .Body { color: ${text2}; font-weight: 400; }
+.TextMessage_UserLink { color: ${text}; font-weight: 600; }
+.TextMessage_HostName { color: ${accent}; font-weight: 400; }
+.TextMessage_Welcome, .TextMessage_HostMessage, .TextMessage_HostMsg, .TextMessage_Poke { color: ${accent}; }
+.TextMessage_Normal, .TextMessage_Connected, .TextMessage_ClientConnected, .TextMessage_ClientJoined,
+.TextMessage_Disconnected, .TextMessage_ClientDisconnected, .TextMessage_ClientSwitched, .TextMessage_ClientLeft,
+.TextMessage_ChannelCreated, .TextMessage_ChannelDeleted, .TextMessage_ChannelEdited, .TextMessage_ChannelMoved,
+.TextMessage_ServerEdited, .TextMessage_GroupAssigned, .TextMessage_GroupRevoked,
+.TextMessage_TalkPowerAssigned, .TextMessage_TalkPowerRevoked, .TextMessage_TalkPowerRequested { color: ${muted}; }
+.TextMessage_Time { color: ${faint}; font-weight: 400; }
+.TextMessage_BeginHistory, .TextMessage_EndHistory { color: ${faint}; font-weight: 400; font-style: normal; }
+.TextMessage_ClientDropped, .TextMessage_ClientKicked, .TextMessage_ClientBanned, .TextMessage_ServerError { color: ${danger}; font-weight: 400; }
+.InfoFrame { color: ${text2}; font-size: 12px; font-weight: 400; }
+.InfoFrame_Title { font-size: 17px; font-weight: 600; }
+.InfoFrame_Title .TextMessage_UserLink, .InfoFrame_Title .TextMessage_ChannelLink,
+.InfoFrame_Title .TextMessage_ServerLink, .InfoFrame_Title .InfoFrame_CustomNick { color: ${text}; font-weight: 600; }
+.InfoFrame_Table { border-collapse: collapse; border-spacing: 0px; }
+.InfoFrame_Table td { padding: 7px 4px 7px 1px; }
+.Highlight, .InfoFrame_Table td.Highlight { color: ${accent}; }
+.Important, .InfoFrame_Table td.Important { color: ${danger}; }
+.Active, .InfoFrame_Table td.Active { color: ${talk}; }
+.Inactive, .InfoFrame_Table td.Inactive { color: ${faint}; }
+.InfoFrame_Table td { color: ${text}; font-size: 12px; }
+.InfoFrame_Table td.Label { color: ${muted}; font-weight: 400; width: 88px; }
+.InfoFrame_Table td.Bottom { vertical-align: bottom; }
+.InfoFrame_Table td.List { padding: 0px 1px 0px 8px; }
+.InfoFrame_Table td.Badge { padding: 5px 5px 0px 5px; }
+.InfoFrame_Table td.Space-Top { padding: 10px 0px 0px 0px; }
+.InfoFrame_Table td.Space-Bot { padding: 0px 0px 10px 0px; }
+.InfoFrame_Table.Space-Top { margin: 10px 0px 0px 0px; }
+.InfoFrame_Table.Space-Bot { margin: 0px 0px 10px 0px; }
+.TextMessage_Text, .TextMessage_Message, .Body,
+.InfoFrame, .InfoFrame_Table, .InfoFrame_Table td { background-color: transparent; }

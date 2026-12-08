@@ -1,0 +1,95 @@
+{
+    "schemaVersion":  1,
+    "phase":  "本轮允许重新规划布局，保留全部原生控件和业务模型",
+    "reference":  "基于iOS磨砂分层的原生Qt响应式布局；实机窗口为准",
+    "mainWindow":  {
+                       "width":  1360,
+                       "height":  940,
+                       "titleHeight":  42,
+                       "menuHeight":  34,
+                       "toolbarHeight":  58,
+                       "statusHeight":  30
+                   },
+    "mainPanels":  {
+                       "leftPercent":  44,
+                       "panelGap":  14,
+                       "contentPadding":  [
+                                              16,
+                                              14,
+                                              16,
+                                              12
+                                          ],
+                       "treePadding":  [
+                                           17,
+                                           9
+                                       ],
+                       "topToChatFlexRatio":  2.1
+                   },
+    "tree":  {
+                 "rowHeight":  33,
+                 "minRowHeight":  33,
+                 "maxRowHeight":  33,
+                 "rowMargin":  0,
+                 "iconSize":  16,
+                 "textGap":  8,
+                 "channelIndent":  28,
+                 "userIndent":  69
+             },
+    "nativeInput":  {
+                        "contentWidth":  927,
+                        "contentHeight":  611,
+                        "navigationCount":  13,
+                        "navigation":  [
+                                           "基本设置",
+                                           "我的账号",
+                                           "输出",
+                                           "输入",
+                                           "界面",
+                                           "插件",
+                                           "快捷键",
+                                           "密聊者",
+                                           "下载",
+                                           "文字聊天",
+                                           "安全",
+                                           "消息",
+                                           "提示"
+                                       ],
+                        "releaseDelay":  {
+                                             "value":  0.3,
+                                             "min":  0.1,
+                                             "max":  3,
+                                             "unit":  "秒"
+                                         },
+                        "noiseReduction":  {
+                                               "value":  1,
+                                               "min":  0,
+                                               "max":  3
+                                           },
+                        "echoReplayReduction":  {
+                                                    "value":  10,
+                                                    "min":  0,
+                                                    "max":  100,
+                                                    "unit":  "分贝"
+                                                },
+                        "buttons":  [
+                                        "确定",
+                                        "取消",
+                                        "应用"
+                                    ]
+                    },
+    "palette":  {
+                    "window":  "#F1F2F4",
+                    "chat":  "#F1F2F4",
+                    "chatInput":  "#F1F2F4",
+                    "selectedIcon":  "#7F9EB5",
+                    "selectedBackground":  "#E7EDF2",
+                    "speakingLight":  "#7F9EB5"
+                },
+    "constraints":  [
+                        "允许调整主界面分区比例与留白",
+                        "保留原控件实例、模型、菜单与全部设置",
+                        "保留33px行高、16px状态及24px头像",
+                        "不改原有信号和参数编号",
+                        "不改开麦、静音及权限判定"
+                    ]
+}

@@ -1,0 +1,499 @@
+{
+  "schemaVersion": 1,
+  "id": "MacLight",
+  "name": "B 深色专业",
+  "description": "B 方案平面主题：深色/浅色两套色板与强调色由主题引擎在运行时生成；保留原生控件布局、状态语义与配置。",
+  "resourcePrefix": ":/maclight",
+  "styleSheet": ":/maclight/main.qss",
+  "chatStyleSheet": ":/maclight/chat.css",
+  "iconManifest": ":/maclight/icons/icon-manifest.json",
+  "colors": {
+    "background": "#F2F2F7",
+    "window": "#F2F2F7",
+    "base": "#F2F2F7",
+    "chat": "#F2F2F7",
+    "input": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "text": "#000000",
+    "muted": "#3C3C43",
+    "disabled": "#8E8E93",
+    "border": "#DBDBDB",
+    "accent": "#7F9EB5",
+    "selection": "#247F9EB5",
+    "selectionText": "#000000",
+    "hover": "#0FFFFFFF",
+    "pressed": "#2E7F9EB5",
+    "error": "#B87A7C",
+    "captionTop": "#F2F2F7",
+    "captionBottom": "#F2F2F7",
+    "captionIcon": "#6E6E73",
+    "secondary": "#3C3C43",
+    "divider": "#1F000000"
+  },
+  "fonts": {
+    "family": "Microsoft YaHei UI",
+    "fallback": "Segoe UI",
+    "bodyWeight": 400,
+    "bodyPixelSize": 13,
+    "menuPixelSize": 12,
+    "inputPixelSize": 12,
+    "chatPixelSize": 12,
+    "infoTitlePixelSize": 17,
+    "menuWeight": 400,
+    "qt5MenuStyleWeight": 400,
+    "qt5MenuWeightNote": "Qt 5 样式表四百对应正常字重；使用 Windows 系统字体与 #000000 主文字。"
+  },
+  "icons": {
+    "normal": ":/maclight/icons/",
+    "hover": ":/maclight/icons/hover/",
+    "selected": ":/maclight/icons/selected/",
+    "disabled": ":/maclight/icons/disabled/",
+    "semanticStatusManifest": ":/maclight/icons/icon-manifest.json",
+    "preserveSemanticColor": true,
+    "vectorPreferred": true,
+    "rasterManifest": ":/maclight/raster-manifest.json",
+    "rasterDevicePixelRatio": 2,
+    "semanticStatusNote": "在线及开麦采用完整细线麦克风；发言采用天蓝麦克风与双侧声波；软件静音斜杠、硬件禁用叉与锁、本地设备、离开时钟各自区分。状态判断由原客户端决定，四交互态不改变语义。",
+    "standardPixmaps": {
+      "SP_TitleBarMenuButton": "QT_TITLE_MENU",
+      "SP_TitleBarMinButton": "QT_TITLE_MINIMIZE",
+      "SP_TitleBarMaxButton": "QT_TITLE_MAXIMIZE",
+      "SP_TitleBarCloseButton": "CLOSE_BUTTON",
+      "SP_TitleBarNormalButton": "QT_TITLE_RESTORE",
+      "SP_TitleBarShadeButton": "QT_TITLE_SHADE",
+      "SP_TitleBarUnshadeButton": "QT_TITLE_UNSHADE",
+      "SP_TitleBarContextHelpButton": "MSGBOX_QUESTION",
+      "SP_DockWidgetCloseButton": "CLOSE_BUTTON",
+      "SP_MessageBoxInformation": "MSGBOX_INFORMATION",
+      "SP_MessageBoxWarning": "MSGBOX_WARNING",
+      "SP_MessageBoxCritical": "MSGBOX_CRITICAL",
+      "SP_MessageBoxQuestion": "MSGBOX_QUESTION",
+      "SP_DesktopIcon": "QT_DESKTOP",
+      "SP_TrashIcon": "DELETE",
+      "SP_ComputerIcon": "QT_COMPUTER",
+      "SP_DriveFDIcon": "QT_DRIVE_FLOPPY",
+      "SP_DriveHDIcon": "QT_DRIVE_HARD",
+      "SP_DriveCDIcon": "QT_DRIVE_CD",
+      "SP_DriveDVDIcon": "QT_DRIVE_DVD",
+      "SP_DriveNetIcon": "QT_DRIVE_NETWORK",
+      "SP_DirOpenIcon": "QT_FOLDER_OPEN",
+      "SP_DirClosedIcon": "QT_FOLDER_CLOSED",
+      "SP_DirLinkIcon": "QT_FOLDER_LINK",
+      "SP_DirLinkOpenIcon": "QT_FOLDER_LINK_OPEN",
+      "SP_FileIcon": "QT_FILE",
+      "SP_FileLinkIcon": "QT_FILE_LINK",
+      "SP_ToolBarHorizontalExtensionButton": "QT_TOOLBAR_EXTENSION_HORIZONTAL",
+      "SP_ToolBarVerticalExtensionButton": "QT_TOOLBAR_EXTENSION_VERTICAL",
+      "SP_FileDialogStart": "QT_DIALOG_START",
+      "SP_FileDialogEnd": "QT_DIALOG_END",
+      "SP_FileDialogToParent": "FILE_UP",
+      "SP_FileDialogNewFolder": "QT_FOLDER_NEW",
+      "SP_FileDialogDetailedView": "QT_VIEW_DETAILS",
+      "SP_FileDialogInfoView": "MSGBOX_INFORMATION",
+      "SP_FileDialogContentsView": "QT_VIEW_CONTENTS",
+      "SP_FileDialogListView": "QT_VIEW_LIST",
+      "SP_FileDialogBack": "ARROW_LEFT",
+      "SP_DirIcon": "QT_FOLDER_CLOSED",
+      "SP_DialogOkButton": "APPLY",
+      "SP_DialogCancelButton": "CLOSE_BUTTON",
+      "SP_DialogHelpButton": "MSGBOX_QUESTION",
+      "SP_DialogOpenButton": "QT_FOLDER_OPEN",
+      "SP_DialogSaveButton": "SAVE",
+      "SP_DialogCloseButton": "CLOSE_BUTTON",
+      "SP_DialogApplyButton": "APPLY",
+      "SP_DialogResetButton": "QT_DIALOG_RESET",
+      "SP_DialogDiscardButton": "DELETE",
+      "SP_DialogYesButton": "APPLY",
+      "SP_DialogNoButton": "CLOSE_BUTTON",
+      "SP_ArrowUp": "ARROW_UP",
+      "SP_ArrowDown": "ARROW_DOWN",
+      "SP_ArrowLeft": "ARROW_LEFT",
+      "SP_ArrowRight": "ARROW_RIGHT",
+      "SP_ArrowBack": "ARROW_LEFT",
+      "SP_ArrowForward": "ARROW_RIGHT",
+      "SP_DirHomeIcon": "QT_HOME",
+      "SP_CommandLink": "ARROW_RIGHT",
+      "SP_VistaShield": "SECURITY",
+      "SP_BrowserReload": "REFRESH",
+      "SP_BrowserStop": "CLOSE_BUTTON",
+      "SP_MediaPlay": "PLAY",
+      "SP_MediaStop": "STOP",
+      "SP_MediaPause": "QT_MEDIA_PAUSE",
+      "SP_MediaSkipForward": "QT_MEDIA_SKIP_FORWARD",
+      "SP_MediaSkipBackward": "QT_MEDIA_SKIP_BACKWARD",
+      "SP_MediaSeekForward": "QT_MEDIA_SEEK_FORWARD",
+      "SP_MediaSeekBackward": "QT_MEDIA_SEEK_BACKWARD",
+      "SP_MediaVolume": "VOLUME",
+      "SP_MediaVolumeMuted": "OUTPUT_MUTED",
+      "SP_LineEditClearButton": "FILTER_CLEAR",
+      "SP_DialogYesToAllButton": "QT_DIALOG_YES_ALL",
+      "SP_DialogNoToAllButton": "QT_DIALOG_NO_ALL",
+      "SP_DialogSaveAllButton": "QT_DIALOG_SAVE_ALL",
+      "SP_DialogAbortButton": "QT_DIALOG_ABORT",
+      "SP_DialogRetryButton": "REFRESH",
+      "SP_DialogIgnoreButton": "QT_DIALOG_IGNORE",
+      "SP_RestoreDefaultsButton": "QT_RESTORE_DEFAULTS"
+    },
+    "standardPixmapMetadata": {
+      "source": "Qt 5.15.2/include/QtWidgets/qstyle.h",
+      "metaEnum": "QStyle::StandardPixmap",
+      "qEnumDeclared": true,
+      "standardMemberCount": 78,
+      "customBaseExcluded": "SP_CustomBase",
+      "customBaseValue": "0xf0000000",
+      "customBasePolicy": "自定义范围哨兵不代表一个标准图标；未知值和第三方自定义值保持原行为，不猜测业务图标语义。",
+      "nativeMapPolicy": "原客户端二百一十三项映射文件保持逐字节不变；只扩展独立界面生成清单中的 Qt 角色。"
+    },
+    "semanticBadge": {
+      "canvasSize": 16,
+      "bodySize": 14,
+      "cornerRadius": 4,
+      "lineWidth": 1.1,
+      "preserveSemanticAcrossModes": true,
+      "classificationSource": "原客户端既有角色与信息文档"
+    },
+    "clientApplication": {
+      "svg": ":/maclight/app-icon/client.svg",
+      "icon": "app-icon/client.ico",
+      "sizes": [
+        16,
+        20,
+        24,
+        32,
+        40,
+        48,
+        64,
+        128,
+        256
+      ],
+      "sourcePngSize": 512,
+      "description": "原创浅蓝磨砂叠层对话与三根声波标记；不使用外部品牌图或专属字体"
+    },
+    "permissionAndRecordNote": "发言权限采用静态麦克风与勾选，不表示正在发言；频道订阅使用锐利方形勾选徽章；录音开始为实心录音点、停止为实心方块。"
+  },
+  "layout": {
+    "reference": ":/maclight/layout-lock.json",
+    "channelTreeRowHeight": 33,
+    "channelTreeRowPadding": 0,
+    "channelTreeIconSize": 16,
+    "toolbarIconSize": 24,
+    "settingsNavigationIconSize": 24,
+    "scope": "只约束已确认的频道树行高和图标尺寸，不更改输入页控件布局或窗口尺寸约束。"
+  },
+  "behavior": {
+    "preserveNativeActions": true,
+    "preserveNativeLayout": true,
+    "preserveSizeConstraints": true,
+    "replaceClientResources": false
+  },
+  "rowSelection": {
+    "selectionOpacity": 0.14,
+    "selectionTransparency": 0.86,
+    "hoverColor": "#FFFFFF",
+    "hoverOpacity": 0.06,
+    "radius": 12,
+    "accentBarWidth": 2,
+    "note": "选中只以百分之十四天蓝显色覆盖一次；悬停为百分之六白色，保留原生选中语义、图标状态及两像素左侧标记。"
+  },
+  "focusHierarchy": {
+    "mainDimOpacity": 0.08,
+    "inactiveOverlayOpacity": 0.035,
+    "inactiveOverlayColor": "#F7F8FA",
+    "shadow": {
+      "color": "#000000",
+      "activeOpacity": 0.05,
+      "inactiveOpacity": 0.02,
+      "radius": 72,
+      "spread": 80,
+      "offsetX": 0,
+      "offsetY": 8,
+      "depthDecay": 0.65,
+      "fallbackCornerRadius": 16,
+      "popup": {
+        "activeOpacity": 0.02,
+        "inactiveOpacity": 0.01,
+        "radius": 22.5,
+        "spread": 28,
+        "offsetX": 0,
+        "offsetY": 8
+      }
+    },
+    "note": "只调整焦点层级的绘制，不改变原焦点、模态、启用状态或点击处理；主窗遮罩每窗仅一张。",
+    "previewDiagnostics": false,
+    "enabled": false
+  },
+  "frostedMaterials": {
+    "enabled": false,
+    "sampleDensity": 0.5,
+    "refreshIntervalMs": 100,
+    "content": {
+      "tint": "#FFFFFF",
+      "opacity": 0.38,
+      "blurRadius": 4.8,
+      "saturation": 1.15,
+      "contrast": 1,
+      "grain": 1.2,
+      "radius": 12,
+      "detailMix": 0.18,
+      "luminanceAdaptation": 0,
+      "vibrancy": 0.04,
+      "edgeHighlight": 0,
+      "cornerRadius": 12,
+      "rimColor": "#DBDBDB",
+      "rimWidth": 0.5,
+      "innerShadowOpacity": 0.025
+    },
+    "panel": {
+      "tint": "#F6F6F6",
+      "opacity": 0.73,
+      "blurRadius": 6,
+      "saturation": 1.15,
+      "contrast": 1,
+      "grain": 1.4,
+      "radius": 12,
+      "detailMix": 0.18,
+      "luminanceAdaptation": 0,
+      "vibrancy": 0.04,
+      "edgeHighlight": 0,
+      "cornerRadius": 12,
+      "rimColor": "#DBDBDB",
+      "rimWidth": 0.5,
+      "innerShadowOpacity": 0.025
+    },
+    "chrome": {
+      "tint": "#F2F2F7",
+      "opacity": 0.64,
+      "blurRadius": 7,
+      "saturation": 1.15,
+      "contrast": 1,
+      "grain": 1.2,
+      "radius": 0,
+      "detailMix": 0.18,
+      "luminanceAdaptation": 0,
+      "vibrancy": 0.04,
+      "edgeHighlight": 0,
+      "cornerRadius": 0,
+      "rimColor": "#DBDBDB",
+      "rimWidth": 0,
+      "innerShadowOpacity": 0
+    },
+    "dialog": {
+      "tint": "#F7F8FA",
+      "opacity": 0.82,
+      "blurRadius": 10,
+      "saturation": 1.15,
+      "contrast": 1,
+      "grain": 1.6,
+      "radius": 16,
+      "detailMix": 0.18,
+      "luminanceAdaptation": 0,
+      "vibrancy": 0.04,
+      "edgeHighlight": 0,
+      "cornerRadius": 16,
+      "rimColor": "#DBDBDB",
+      "rimWidth": 0.5,
+      "innerShadowOpacity": 0.025
+    },
+    "menu": {
+      "tint": "#F7F8FA",
+      "opacity": 0.82,
+      "blurRadius": 9,
+      "saturation": 1.15,
+      "contrast": 1,
+      "grain": 1.4,
+      "radius": 12,
+      "detailMix": 0.18,
+      "luminanceAdaptation": 0,
+      "vibrancy": 0.04,
+      "edgeHighlight": 0,
+      "cornerRadius": 12,
+      "rimColor": "#DBDBDB",
+      "rimWidth": 0.5,
+      "innerShadowOpacity": 0.025
+    },
+    "tooltip": {
+      "tint": "#F7F8FA",
+      "opacity": 0.82,
+      "blurRadius": 8,
+      "saturation": 1.15,
+      "contrast": 1,
+      "grain": 1.2,
+      "radius": 8,
+      "detailMix": 0.18,
+      "luminanceAdaptation": 0,
+      "vibrancy": 0.04,
+      "edgeHighlight": 0,
+      "cornerRadius": 8,
+      "rimColor": "#EBEBEB",
+      "rimWidth": 0.5,
+      "innerShadowOpacity": 0.025
+    },
+    "input": {
+      "tint": "#FFFFFF",
+      "opacity": 0.32,
+      "blurRadius": 4.8,
+      "saturation": 1.15,
+      "contrast": 1,
+      "grain": 1.2,
+      "radius": 12,
+      "detailMix": 0.18,
+      "luminanceAdaptation": 0,
+      "vibrancy": 0.04,
+      "edgeHighlight": 0,
+      "cornerRadius": 12,
+      "rimColor": "#DBDBDB",
+      "rimWidth": 0.5,
+      "innerShadowOpacity": 0.025
+    },
+    "motion": {
+      "enabled": false,
+      "closeTail": true,
+      "openDurationMs": 250,
+      "closeDurationMs": 150,
+      "startScale": 1,
+      "easing": [
+        0.25,
+        0.46,
+        0.45,
+        0.94
+      ]
+    }
+  },
+  "sourceMetadata": {
+    "benchmark": "seunghan91/ios27-design-system",
+    "accessed": "2026-11-01",
+    "sourceURLs": {
+      "colors": "https://raw.githubusercontent.com/seunghan91/ios27-design-system/main/packages/tokens/src/colors.json",
+      "spacing": "https://raw.githubusercontent.com/seunghan91/ios27-design-system/main/packages/tokens/src/spacing.json",
+      "animations": "https://raw.githubusercontent.com/seunghan91/ios27-design-system/main/packages/tokens/src/animations.json",
+      "materials": "https://raw.githubusercontent.com/seunghan91/ios27-design-system/main/packages/tokens/src/materials.json"
+    },
+    "provenance": "以该仓库公布的设计 token 作为本轮参考；仓库明确标注材质为设计工具及网页近似，不将其声称为苹果运行时内部精确参数。",
+    "colors": {
+      "foundation": "backgrounds.secondary.light；backgroundsGrouped.primary.light：#F2F2F7",
+      "primaryText": "labels.primary.light：#000000，透明度为一",
+      "secondaryText": {
+        "tokenRGB": "#3C3C43",
+        "tokenAlpha": 0.6,
+        "desktopRenderAlpha": 1,
+        "reason": "保留来源色相；桌面原有小字号使用实色以保证对比度，不降低原文字可读性。"
+      },
+      "disabled": "grays.gray.light：#8E8E93",
+      "accent": {
+        "token": "#0088FF",
+        "userOverride": "#7F9EB5",
+        "reason": "用户明确要求保留既有天蓝选中色与状态灯。"
+      },
+      "iconNormal": "原有自绘矢量图的默认灰色 #6E6E73 保持不动。",
+      "divider": "separators.nonOpaque.light：黑色百分之十二；仅作为内部细分隔线，十六进制透明度取最接近的三十一。",
+      "border": "liquidGlass.rim.light：#DBDBDB；控件保留原有边框占位，小型就绪弹层的外框由材质内部描边绘制。"
+    },
+    "materials": {
+      "content": {
+        "fillSource": "backgroundMaterials.thin.light 与 lightOverlay",
+        "fillAlphas": [
+          0.4,
+          0.05
+        ],
+        "compositeOpacity": 0.43,
+        "blurSource": "webApproximation.backdropBlur.medium",
+        "adaptation": "以来源薄背景材质和已校准的小型及中型模糊为参考，桌面内容区使用较轻的百分之三十八白色罩与四点八逻辑像素标准差，保留底图层次。",
+        "desktop": {
+          "opacity": 0.38,
+          "blurSigma": 4.8,
+          "saturation": 1.15
+        }
+      },
+      "panel": {
+        "source": "liquidGlass.regular.medium.light.bg 与 overlay",
+        "equivalentTint": "#F6F6F6",
+        "compositeOpacity": 0.73,
+        "blurSigma": 6,
+        "adaptation": "卡片与弹窗采用较重的同源白灰材质，与轻内容区及连续中度顶栏区分。"
+      },
+      "chrome": {
+        "source": "materials.uniformToolbar 与 liquidGlass.regular.medium 的桌面中度适配",
+        "uniformToolbarToken": {
+          "tint": "#FFFFFF",
+          "opacity": 0.85,
+          "blurRadius": 6
+        },
+        "regularMediumToken": {
+          "equivalentTint": "#F6F6F6",
+          "opacity": 0.73
+        },
+        "desktop": {
+          "tint": "#F2F2F7",
+          "opacity": 0.64,
+          "blurSigma": 7,
+          "saturation": 1.15
+        },
+        "adaptation": "标题栏、菜单栏与工具栏使用同一中度材质语义及连续裁片；不使用小型玻璃的深灰低透明色罩，不对各条栏重复描边或圆角。外侧窗口轮廓仍由原非客户区遮罩处理。"
+      },
+      "dialogAndMenu": {
+        "fillSource": "liquidGlass.regular.medium.light.bg 与 overlay",
+        "fillColors": [
+          "#FFFFFF",
+          "#BFBFBF"
+        ],
+        "fillAlphas": [
+          0.7,
+          0.1
+        ],
+        "equivalentTint": "#F6F6F6",
+        "compositeOpacity": 0.73,
+        "blurSource": "webApproximation.backdropBlur.medium",
+        "adaptation": "先合成两层颜色再折算为单一等效色罩；不把两层透明度直接相加。"
+      },
+      "tooltip": {
+        "source": "liquidGlass.regular.medium 的桌面小型弹层适配",
+        "tint": "#F6F6F6",
+        "opacity": 0.73,
+        "blurSigma": 6,
+        "adaptation": "提示框使用同组白灰底板，保留原八像素圆角与原生时序，不再单独使用低透明深灰色罩。"
+      },
+      "input": {
+        "fillSource": "backgroundMaterials.ultrathin.light 与 lightOverlay",
+        "fillAlphas": [
+          0.07,
+          0.03
+        ],
+        "compositeOpacity": 0.0979,
+        "blurSource": "webApproximation.backdropBlur.small",
+        "adaptation": "原生输入区域使用百分之三十二白色罩与四点八逻辑像素标准差；保留原有圆角、尺寸与输入交互。",
+        "desktop": {
+          "opacity": 0.32,
+          "blurSigma": 4.8,
+          "saturation": 1.15
+        }
+      },
+      "sigma": "本实现 blurRadius 就是逻辑像素高斯标准差，按设备像素比换算；不同于设计工具阴影或背景模糊的同名数值。",
+      "saturation": "采用 webApproximation.backdropSaturate 的一点八；明暗对比系数为一。",
+      "desktopAdaptation": "材质细节混合为百分之十八，受限活力为百分之四，饱和度取一点一五以保持桌面照片柔和，额外亮度适应为零；稳定颗粒为一点二至一点六个八位色阶，不声称为来源测量值。",
+      "rim": "liquidGlass.rim.light 为 #DBDBDB，小型提示使用 smallLight 的 #EBEBEB；半逻辑像素的内部描边是跨渲染器光学适配，不改变控件原有边框占位。",
+      "innerShadow": "参照 liquidGlass.innerShadow 的 #282828，内部扩散透明度采用桌面适配的百分之二点五；仅作用在原材质边缘内侧，不新增外部控件或改变占位。"
+    },
+    "layout": "来源移动端行高和触控尺寸不直接搬入桌面客户端；保留三十三像素行高、十六像素状态灯、二十四像素头像和六像素头像圆角、十三项原导航与全部原控件几何声明。",
+    "corners": "继续使用桌面既有十二、十六、八逻辑像素圆角；不把来源菜单的三十四点圆角或移动端行高套到原生控件。",
+    "motion": {
+      "source": "animations.duration.semantic.contextMenuOpen/contextMenuClose 与 easing.appleDefault",
+      "openDurationMs": 250,
+      "closeDurationMs": 150,
+      "easing": [
+        0.25,
+        0.46,
+        0.45,
+        0.94
+      ],
+      "adaptation": "保持原有打开和关闭时长及曲线，只做柔和透明度过渡；前景缩放恒为一，不再插值缩放文字或图标图像，也不改变原生控件几何与输入处理。"
+    },
+    "shadows": {
+      "largeSource": "liquidGlass.regular.medium.light.shadow",
+      "smallSource": "liquidGlass.regular.small.light.shadow",
+      "conversion": "来源外阴影模糊四十八或十五，按外阴影标准差约为模糊一半换算；本模块 radius 为三倍标准差，故分别为七十二或二十二点五。",
+      "adaptation": "主层强度按用户极淡阴影要求降为百分之五；小型弹层保留百分之二，并按原焦点层级衰减。"
+    },
+    "visualAtmosphereReference": "https://github.com/neeldedkawala/ios-27-web",
+    "visualAtmospherePolicy": "该仓库仅作为用户指定的视觉氛围参考，不引入网页框架、素材或运行代码；数值基准仍来自已列出的设计 token，桌面差异单独注明。"
+  }
+}

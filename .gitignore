@@ -1,0 +1,17 @@
+# 构建产物与发布包不进仓库，发布时上传到 Releases
+/out/
+/dist/
+*.zip
+!patch_src/ui_layer/MacLight/icons/MacLightIcons.zip
+*.tar
+*.exe
+*.dll
+*.rcc
+*.obj
+*.lib
+*.exp
+*.pdb
+# 客户端配置与个人数据，任何情况下都不要提交
+settings.db
+*.ts3_identity
+*.dmp

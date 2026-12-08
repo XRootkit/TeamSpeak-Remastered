@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 软件图标（黑二）：黑色圆角底 + 白色耳机 + 紫色声波 -->
+  <rect x="8" y="8" width="240" height="240" rx="58" fill="#101115"/>
+  <rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#2C2F38" stroke-width="3"/>
+  <g transform="translate(40 40) scale(7.33)">
+    <path d="M4.5 14.5v-2.5a7.5 7.5 0 0 1 15 0v2.5" fill="none" stroke="#F2F3F7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="3.5" y="13.5" width="4" height="6.5" rx="1.8" fill="#F2F3F7"/>
+    <rect x="16.5" y="13.5" width="4" height="6.5" rx="1.8" fill="#F2F3F7"/>
+  </g>
+  <g transform="translate(97 104) scale(2.6)" fill="#8A8DFF">
+    <rect x="0" y="9" width="3" height="6" rx="1.5"/>
+    <rect x="6" y="5" width="3" height="14" rx="1.5"/>
+    <rect x="12" y="8" width="3" height="8" rx="1.5"/>
+  </g>
+</svg>

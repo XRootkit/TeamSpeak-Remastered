@@ -1,0 +1,333 @@
+/* B 方案样式模板：${token} 由主题引擎按深色/浅色与强调色替换；只改外观，不改原控件功能、可见性或尺寸约束。 */
+QWidget {
+    background-color: transparent;
+    color: ${text};
+    font-family: "Microsoft YaHei UI", "Segoe UI";
+    font-size: 13px;
+    font-weight: 400;
+    selection-background-color: ${selection};
+    selection-color: ${text};
+}
+QWidget:disabled { color: ${disabled}; }
+QMainWindow, QDialog, QMessageBox, QWizard { background-color: ${frame}; }
+QDialog, QMessageBox, QWizard { background-color: ${side}; }
+QStackedWidget, QScrollArea, QMdiArea { background-color: transparent; }
+QLabel { background-color: transparent; border: none; }
+QLabel:disabled { color: ${disabled}; }
+QFrame[frameShape="1"], QFrame[frameShape="2"], QFrame[frameShape="3"], QFrame[frameShape="6"] {
+    background-color: ${surface};
+    border: 1px solid ${border};
+    border-radius: 8px;
+}
+QFrame[frameShape="4"] { border: none; border-bottom: 1px solid ${line}; }
+QFrame[frameShape="5"] { border: none; border-left: 1px solid ${line}; }
+
+/* 菜单栏与菜单 */
+QMenuBar, QMenu, QMenuBar::item, QMenu::item {
+    font-family: "Microsoft YaHei UI", "Segoe UI";
+    font-size: 12px;
+    font-weight: 400;
+}
+QMenuBar { background-color: ${frame}; border: none; border-bottom: 1px solid ${line}; padding: 3px 8px; spacing: 2px; color: ${text2}; }
+QMenuBar::item { background-color: transparent; color: ${text2}; border-radius: 6px; padding: 4px 11px 4px 31px; }
+QMenuBar::item:selected { background-color: ${hover}; color: ${text}; }
+QMenuBar::item:pressed { background-color: ${selection}; color: ${text}; }
+QMenu { background-color: ${surface}; color: ${text}; border: 1px solid ${border}; border-radius: 10px; padding: 6px; }
+QMenu::item { background-color: transparent; color: ${text2}; border: 1px solid transparent; border-radius: 7px; padding: 7px 28px 7px 30px; }
+QMenu::item:selected { color: ${text}; background-color: ${hover}; border-color: transparent; }
+QMenu::item:disabled { color: ${faint}; background-color: transparent; }
+QMenu::separator { height: 1px; background-color: ${line}; margin: 5px 10px; }
+QMenu::icon { padding-left: 10px; }
+QMenu::indicator:checked { image: url(${controls}/menu-check.svg); }
+QMenu::indicator:checked:disabled { image: url(${controls}/menu-check-disabled.svg); }
+QMenu::right-arrow { image: url(${controls}/arrow-right.svg); width: 8px; height: 8px; }
+QMenu::right-arrow:disabled { image: url(${controls}/arrow-right-disabled.svg); }
+QToolTip { background-color: ${surface2}; color: ${text}; border: 1px solid ${border}; border-radius: 6px; padding: 6px 9px; font-weight: 400; }
+
+/* 工具栏：原动作、顺序与下拉菜单不变 */
+QToolBar { background-color: transparent; border: none; spacing: 2px; padding: 2px; }
+QToolBar::separator { background-color: ${line}; width: 1px; margin: 7px 4px; }
+QToolBar::handle { image: url(${controls}/toolbar-grip.svg); width: 6px; }
+QToolButton { background-color: transparent; color: ${text2}; border: 1px solid transparent; border-radius: 6px; padding: 4px; }
+QToolButton:hover { background-color: ${hover}; border-color: transparent; }
+QToolButton:pressed, QToolButton:checked { background-color: ${selection}; color: ${text}; border-color: transparent; }
+QToolButton:disabled { color: ${disabled}; background-color: transparent; border-color: transparent; }
+QToolButton::menu-indicator { image: url(${controls}/arrow-down.svg); width: 8px; height: 8px; }
+QToolButton::menu-button { border-left: 1px solid transparent; border-radius: 3px; }
+QToolButton::menu-arrow { image: url(${controls}/arrow-down.svg); width: 8px; height: 8px; }
+QToolBar QToolButton { padding: 3px; }
+QToolBar QToolButton[maclightToolbarMenu="true"] { min-width: 18px; padding-right: 14px; }
+QToolBar QToolButton[maclightToolbarMenu="true"][maclightToolbarMenuLeft="true"] { padding-left: 14px; padding-right: 3px; }
+QToolBar QToolButton[maclightToolbarMenu="true"]::menu-button { width: 12px; subcontrol-origin: border; subcontrol-position: right center; border: none; background: transparent; }
+QToolBar QToolButton[maclightToolbarMenu="true"]::menu-arrow { width: 8px; height: 8px; }
+QToolBar QToolButton[maclightToolbarMenu="true"]::menu-indicator { subcontrol-origin: border; subcontrol-position: right center; width: 8px; height: 8px; right: 3px; }
+QToolBar QToolButton:checked { background-color: ${warnBg}; }
+QStatusBar { background-color: ${frame}; border-top: 1px solid ${line}; color: ${faint}; }
+QStatusBar::item { border: none; }
+QStatusBar QLabel { background-color: transparent; color: ${faint}; padding: 0px 3px; font-size: 11px; }
+
+/* 输入控件 */
+QLineEdit, QTextEdit, QPlainTextEdit, QTextBrowser, QAbstractSpinBox, QComboBox, QDateEdit, QTimeEdit, QDateTimeEdit {
+    background-color: ${surface};
+    color: ${text};
+    border: 1px solid ${border};
+    border-radius: 6px;
+    padding: 4px 6px;
+    selection-background-color: ${selection};
+    selection-color: ${text};
+}
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QAbstractSpinBox:focus, QComboBox:focus { border-color: ${accent}; }
+QLineEdit:disabled, QTextEdit:disabled, QPlainTextEdit:disabled, QAbstractSpinBox:disabled, QComboBox:disabled {
+    color: ${disabled}; background-color: ${surface2}; border-color: ${border};
+}
+QLineEdit[readOnly="true"] { color: ${muted}; }
+QAbstractScrollArea > QWidget#qt_scrollarea_viewport { background-color: transparent; }
+QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit, QDateTimeEdit { padding-right: 22px; }
+QSpinBox::up-button, QDoubleSpinBox::up-button, QDateTimeEdit::up-button {
+    subcontrol-origin: border; subcontrol-position: top right; width: 18px;
+    border-left: 1px solid ${line}; background-color: transparent; border-top-right-radius: 6px;
+}
+QSpinBox::down-button, QDoubleSpinBox::down-button, QDateTimeEdit::down-button {
+    subcontrol-origin: border; subcontrol-position: bottom right; width: 18px;
+    border-left: 1px solid ${line}; background-color: transparent; border-bottom-right-radius: 6px;
+}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover, QDateTimeEdit::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover, QDateTimeEdit::down-button:hover { background-color: ${hover}; }
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QDateTimeEdit::up-arrow { image: url(${controls}/arrow-up.svg); width: 8px; height: 8px; }
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow, QDateTimeEdit::down-arrow { image: url(${controls}/arrow-down.svg); width: 8px; height: 8px; }
+QSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:disabled, QDateTimeEdit::up-arrow:disabled { image: url(${controls}/arrow-up-disabled.svg); }
+QSpinBox::down-arrow:disabled, QDoubleSpinBox::down-arrow:disabled, QDateTimeEdit::down-arrow:disabled { image: url(${controls}/arrow-down-disabled.svg); }
+QComboBox { padding-right: 23px; background-color: ${surface2}; }
+QComboBox::drop-down { subcontrol-origin: border; subcontrol-position: top right; width: 20px; border: none; border-top-right-radius: 6px; border-bottom-right-radius: 6px; background-color: transparent; }
+QComboBox::drop-down:hover { background-color: ${hover}; }
+QComboBox::down-arrow { image: url(${controls}/arrow-down.svg); width: 9px; height: 9px; }
+QComboBox::down-arrow:disabled { image: url(${controls}/arrow-down-disabled.svg); }
+QComboBox QAbstractItemView { background-color: ${surface}; color: ${text}; border: 1px solid ${border}; border-radius: 6px; selection-background-color: ${hover}; selection-color: ${text}; }
+QComboBox QAbstractItemView::item:hover { background-color: ${hover}; color: ${text}; }
+DefaultChannelLineEdit { background-color: ${surface}; color: ${text}; border-color: ${border}; }
+DefaultChannelLineEdit:focus { border-color: ${accent}; }
+DefaultChannelLineEdit:disabled { background-color: ${surface2}; color: ${disabled}; }
+ChannelSelectionDialog QTreeView { background-color: ${surface}; color: ${text}; border-color: ${border}; selection-background-color: ${selection}; selection-color: ${text}; }
+ChannelSelectionDialog QTreeView::item:hover { background-color: ${hover}; }
+
+/* 按钮、复选框与单选框 */
+QPushButton, QCommandLinkButton { background-color: ${surface2}; color: ${text}; border: 1px solid ${border}; border-radius: 6px; padding: 5px 12px; }
+QPushButton:hover, QCommandLinkButton:hover { background-color: ${hover}; }
+QPushButton:pressed, QPushButton:checked, QCommandLinkButton:pressed { background-color: ${selection}; color: ${text}; }
+QPushButton:default { background-color: ${accent}; color: ${accentText}; border-color: ${accent}; }
+QPushButton:default:hover { background-color: ${accentHover}; border-color: ${accentHover}; }
+QPushButton:focus { border-color: ${accent}; }
+QPushButton:disabled, QCommandLinkButton:disabled { background-color: ${surface2}; color: ${disabled}; border-color: ${border}; }
+QCheckBox, QRadioButton { background-color: transparent; spacing: 6px; }
+QCheckBox::indicator, QRadioButton::indicator, QGroupBox::indicator { width: 15px; height: 15px; }
+QCheckBox::indicator:unchecked, QGroupBox::indicator:unchecked { image: url(${controls}/checkbox-off.svg); }
+QCheckBox::indicator:unchecked:hover { image: url(${controls}/checkbox-off-hover.svg); }
+QCheckBox::indicator:checked, QGroupBox::indicator:checked { image: url(${controls}/checkbox-on.svg); }
+QCheckBox::indicator:checked:hover { image: url(${controls}/checkbox-on-hover.svg); }
+QCheckBox::indicator:indeterminate { image: url(${controls}/checkbox-mixed.svg); }
+QCheckBox::indicator:unchecked:disabled, QGroupBox::indicator:unchecked:disabled { image: url(${controls}/checkbox-off-disabled.svg); }
+QCheckBox::indicator:checked:disabled, QGroupBox::indicator:checked:disabled { image: url(${controls}/checkbox-on-disabled.svg); }
+QCheckBox::indicator:indeterminate:disabled { image: url(${controls}/checkbox-mixed-disabled.svg); }
+QRadioButton::indicator:unchecked { image: url(${controls}/radio-off.svg); }
+QRadioButton::indicator:unchecked:hover { image: url(${controls}/radio-off-hover.svg); }
+QRadioButton::indicator:checked { image: url(${controls}/radio-on.svg); }
+QRadioButton::indicator:checked:hover { image: url(${controls}/radio-on-hover.svg); }
+QRadioButton::indicator:unchecked:disabled { image: url(${controls}/radio-off-disabled.svg); }
+QRadioButton::indicator:checked:disabled { image: url(${controls}/radio-on-disabled.svg); }
+
+QSlider::groove:horizontal { height: 4px; background-color: ${border}; border-radius: 2px; }
+QSlider::sub-page:horizontal { background-color: ${accent}; border-radius: 2px; }
+QSlider::handle:horizontal { background-color: #FFFFFF; border: 1px solid ${border}; width: 14px; margin: -6px 0px; border-radius: 7px; }
+QSlider::groove:vertical { width: 4px; background-color: ${border}; border-radius: 2px; }
+QSlider::sub-page:vertical { background-color: ${accent}; border-radius: 2px; }
+QSlider::handle:vertical { background-color: #FFFFFF; border: 1px solid ${border}; height: 14px; margin: 0px -6px; border-radius: 7px; }
+QSlider::handle:hover { border-color: ${accent}; }
+QSlider::handle:disabled { background-color: ${surface2}; border-color: ${disabled}; }
+QSlider::sub-page:disabled { background-color: ${disabled}; }
+QProgressBar { background-color: ${surface2}; color: ${text}; border: 1px solid ${border}; border-radius: 4px; text-align: center; }
+QProgressBar::chunk { background-color: ${accent}; border-radius: 3px; }
+
+/* 列表、树、表格和标签页 */
+QTreeView, QListView, QTableView, QTreeWidget, QListWidget, QTableWidget {
+    background-color: ${surface}; alternate-background-color: ${surface2};
+    border: 1px solid ${border}; border-radius: 6px;
+    gridline-color: ${line}; selection-background-color: ${selection}; selection-color: ${text};
+}
+QAbstractItemView::item { border: 1px solid transparent; border-radius: 4px; padding: 2px 3px; }
+QAbstractItemView::item:hover { background-color: ${hover}; }
+QAbstractItemView::item:selected { background-color: ${selection}; color: ${text}; }
+QAbstractItemView::item:selected:!active { background-color: ${selection}; color: ${text}; }
+QAbstractItemView::item:disabled { color: ${disabled}; }
+/* 频道树：行状态由原生绘制层负责，这里只保留透明底与行高 */
+ServerTreeView, QTreeView#ServerView, QTreeView#ServerTreeView, QTreeWidget#ServerTreeView, QTreeView[maclightRole="server-tree"] {
+    show-decoration-selected: 0;
+    background-color: transparent;
+    alternate-background-color: transparent;
+    color: ${text2};
+    border: none;
+    border-radius: 0px;
+    padding: 6px 8px;
+}
+ServerTreeView > QWidget#qt_scrollarea_viewport, QTreeView#ServerTreeView > QWidget#qt_scrollarea_viewport,
+QTreeView[maclightRole="server-tree"] > QWidget#qt_scrollarea_viewport { background-color: transparent; }
+ServerTreeView::item, QTreeView#ServerView::item, QTreeView#ServerTreeView::item, QTreeWidget#ServerTreeView::item,
+QTreeView[maclightRole="server-tree"]::item { height: 30px; min-height: 30px; max-height: 30px; padding: 0px; margin: 0px; border: 0px solid transparent; border-radius: 6px; }
+ServerTreeView::item:hover, QTreeView#ServerTreeView::item:hover, QTreeView[maclightRole="server-tree"]::item:hover,
+ServerTreeView::item:selected, QTreeView#ServerTreeView::item:selected, QTreeView[maclightRole="server-tree"]::item:selected,
+ServerTreeView::item:selected:!active, QTreeView#ServerTreeView::item:selected:!active, QTreeView[maclightRole="server-tree"]::item:selected:!active { background-color: transparent; color: ${text}; border-color: transparent; }
+QTreeView::branch:has-children:closed { image: url(${controls}/arrow-right.svg); }
+QTreeView::branch:has-children:open { image: url(${controls}/arrow-down.svg); }
+QTreeView::branch:selected { background-color: ${selection}; }
+ServerTreeView::branch:selected, QTreeView#ServerTreeView::branch:selected, QTreeView[maclightRole="server-tree"]::branch:selected,
+ServerTreeView::branch:hover, QTreeView#ServerTreeView::branch:hover, QTreeView[maclightRole="server-tree"]::branch:hover { background-color: transparent; }
+QHeaderView { background-color: ${surface}; }
+QHeaderView::section { background-color: ${surface}; color: ${muted}; border: none; border-right: 1px solid ${line}; border-bottom: 1px solid ${line}; padding: 5px 6px; font-weight: 400; }
+QHeaderView::section:hover { background-color: ${hover}; color: ${text}; }
+QHeaderView::up-arrow { image: url(${controls}/arrow-up.svg); width: 8px; height: 8px; }
+QHeaderView::down-arrow { image: url(${controls}/arrow-down.svg); width: 8px; height: 8px; }
+QTableCornerButton::section { background-color: ${surface}; border: 1px solid ${border}; }
+QTabWidget::pane { background-color: ${surface}; border: 1px solid ${border}; border-radius: 6px; }
+ImprovedTabWidget::pane { background-color: ${surface}; border: 1px solid ${border}; border-radius: 6px; }
+QTabBar::tab { background-color: transparent; color: ${muted}; border: 1px solid transparent; border-radius: 6px; padding: 6px 12px; margin: 0px 2px; font-weight: 400; }
+QTabBar::tab:hover { background-color: ${hover}; color: ${text}; }
+QTabBar::tab:selected { background-color: ${hover}; color: ${text}; }
+QTabBar::tab:disabled { color: ${disabled}; background-color: transparent; }
+QTabBar::close-button { image: url(${controls}/close.svg); width: 12px; height: 12px; }
+QTabBar::close-button:hover { background-color: ${surface2}; border-radius: 3px; }
+QGroupBox { background-color: transparent; border: 1px solid ${border}; border-radius: 6px; margin-top: 10px; padding-top: 7px; }
+QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 8px; padding: 0px 5px; color: ${muted}; }
+QDockWidget::title { background-color: ${surface2}; color: ${muted}; border-bottom: 1px solid ${line}; padding: 4px; }
+QSplitter::handle { background-color: ${line}; }
+QSplitter::handle:hover { background-color: ${accent}; }
+QSizeGrip { background-color: transparent; }
+
+/* 滚动条：纤细样式，保留原生子控件与命中区域 */
+QScrollBar:vertical { background-color: transparent; width: 10px; margin: 0px; }
+QScrollBar:horizontal { background-color: transparent; height: 10px; margin: 0px; }
+QScrollBar::handle { background-color: ${border}; border: 0px solid transparent; border-radius: 3px; background-clip: padding; }
+QScrollBar::handle:vertical { border-width: 0px 2px; min-height: 24px; }
+QScrollBar::handle:horizontal { border-width: 2px 0px; min-width: 24px; }
+QScrollBar::handle:hover { background-color: ${faint}; }
+QScrollBar::handle:pressed { background-color: ${accent}; }
+QScrollBar::add-line, QScrollBar::sub-line { background-color: transparent; width: 0px; height: 0px; border: none; }
+QScrollBar::add-page, QScrollBar::sub-page { background-color: transparent; }
+
+/* 设置窗口与皮肤设置窗口 */
+OptionsDialog, QDialog#MacLightBackgroundDialog { background-color: ${side}; background-image: none; }
+OptionsDialog, OptionsDialog QWidget { font-size: 12px; }
+OptionsDialog QLabel#OptionsHeadlineTitleLabel { font-size: 14px; font-weight: 600; }
+
+/* ========== B 方案主窗口布局 ========== */
+QSplitter#MacLightCentral::handle, MainWindow > QSplitter::handle:horizontal { background-color: ${line}; width: 1px; }
+/* 服务器竖栏 */
+QWidget#MacLightServerRail { background-color: ${frame}; }
+QWidget#MacLightRailSeparator { background-color: ${line}; }
+QToolButton#MacLightRailServer { background-color: transparent; border: 2px solid transparent; border-radius: 12px; padding: 0px; }
+QToolButton#MacLightRailServer:hover { border-color: ${border}; }
+QToolButton#MacLightRailServer:checked { border-color: ${accent}; }
+QToolButton#MacLightRailAdd, QToolButton#MacLightRailBookmarks { background-color: transparent; border: 1px dashed ${border}; border-radius: 10px; }
+QToolButton#MacLightRailAdd:hover, QToolButton#MacLightRailBookmarks:hover { background-color: ${hover}; border-color: ${faint}; }
+QToolButton#MacLightRailTool { background-color: transparent; border: none; border-radius: 8px; }
+QToolButton#MacLightRailTool:hover { background-color: ${hover}; }
+/* 频道侧栏 */
+QWidget#MacLightSideColumn { background-color: ${side}; }
+QWidget#MacLightSideHeader { background-color: transparent; border-bottom: 1px solid ${line}; }
+QLabel#MacLightSideTitle { color: ${text}; font-size: 13px; font-weight: 600; }
+QWidget#MacLightSideColumn > QToolBar { border-bottom: 1px solid ${line}; }
+QWidget#MainWindowServerTabsWidget, QWidget#MainWindowServerTabsWidget QStackedWidget { background-color: transparent; }
+QWidget#MainWindowServerTabsWidget QTabWidget::pane { border: none; background-color: transparent; }
+QWidget#MacLightVoiceDock { background-color: ${surface}; border: 1px solid ${border}; border-radius: 10px; margin: 8px; }
+QLabel#MacLightDockAvatar { background-color: ${accent}; color: ${accentText}; border-radius: 17px; font-size: 14px; font-weight: 600; }
+QLabel#MacLightDockName { color: ${text}; font-weight: 600; }
+QLabel#MacLightDockStatus { color: ${muted}; font-size: 11px; }
+QLabel#MacLightDockStatus[maclightConnected="true"] { color: ${talk}; }
+QToolButton#MacLightDockButton { background-color: ${surface2}; color: ${text2}; border: none; border-radius: 8px; padding: 2px 16px 2px 2px; font-size: 11px; }
+QToolButton#MacLightDockButton:hover { background-color: ${hover}; }
+QToolButton#MacLightDockButton:checked { background-color: ${dangerBg}; color: ${danger}; }
+/* 关闭麦克风：与频道树、托盘的关麦状态一致，图标、文字、底色统一为橙色系 */
+QToolButton#MacLightDockButton[maclightAction="麦克风静音"]:checked { background-color: ${warnBg}; color: ${warn}; }
+QToolButton#MacLightDockButton[maclightAction="切换离开状态"]:checked { background-color: ${away}; color: #1A1500; font-weight: 600; }
+QToolButton#MacLightDockButton[maclightAction="切换离开状态"]:checked:hover { background-color: ${away}; }
+QToolButton#MacLightDockButton::menu-button { width: 14px; background-color: transparent; border: none; border-left: 1px solid ${line}; border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+/* 按下状态时右侧箭头区与按钮主体同色（由程序设置 maclightDockState 属性） */
+QToolButton#MacLightDockButton[maclightDockState="away"]::menu-button { background-color: ${away}; border-left: 1px solid rgba(26, 21, 0, 50); }
+QToolButton#MacLightDockButton[maclightDockState="mic"]::menu-button { background-color: ${warnBg}; }
+QToolButton#MacLightDockButton[maclightDockState="speaker"]::menu-button { background-color: ${dangerBg}; }
+QToolButton#MacLightDockButton::menu-button:hover { background-color: ${hover}; }
+QToolButton#MacLightDockButton::menu-arrow { image: url(${controls}/arrow-down.svg); width: 8px; height: 8px; }
+QToolButton#MacLightHeaderTool, QToolButton#MacLightInfoToggle, QToolButton#MacLightChatToggle { background-color: transparent; border: none; border-radius: 6px; }
+QToolButton#MacLightHeaderTool:hover, QToolButton#MacLightInfoToggle:hover, QToolButton#MacLightChatToggle:hover { background-color: ${hover}; }
+QToolButton#MacLightHeaderTool:checked { background-color: transparent; }
+/* 聊天区 */
+QWidget#MainWindowChatWidget { background-color: ${center}; }
+QTabWidget#ChatTabWidget::pane { border: none; border-top: 1px solid ${line}; background-color: transparent; }
+QTabWidget#ChatTabWidget QTabBar { background-color: transparent; qproperty-drawBase: 0; }
+QTabWidget#ChatTabWidget QTabBar::tab { margin: 10px 2px 10px 0px; }
+QTextEdit#ChatTab, QTextBrowser#ChatTab { background-color: transparent; border: none; border-radius: 0px; padding: 10px 6px; }
+QTextEdit#ChatLineEdit { background-color: ${surface}; color: ${text}; border: 1px solid ${border}; border-radius: 10px; padding: 3px 10px; font-size: 13px; }
+QTextEdit#ChatLineEdit:focus { border-color: ${accent}; }
+QTextEdit#ChatLineEdit[helpTextVisible="true"] { color: ${faint}; }
+QTextEdit#ChatLineEdit QScrollBar:vertical { width: 0px; }
+QToolButton#EmoticonButton { border-radius: 8px; }
+/* 资料栏 */
+QWidget#MacLightInspector { background-color: ${inspector}; }
+QWidget#MacLightInspector QStackedWidget, QWidget#MacLightInspector QStackedWidget > QWidget { background-color: transparent; }
+/* 右栏：上方资料 + 下方聊天，中间为可拖动分隔条 */
+QSplitter#MacLightRightColumn { background-color: ${inspector}; }
+QSplitter#MacLightRightColumn::handle:vertical { background-color: ${inspector}; border-top: 1px solid ${line}; height: 9px; image: url(${controls}/splitter-grip-h.svg); }
+QSplitter#MacLightRightColumn::handle:vertical:hover { border-top-color: ${accent}; }
+QSplitter#MacLightRightColumn[maclightOverlay="true"] { border-left: 1px solid ${border}; }
+QSplitter#MacLightRightColumn QWidget#MainWindowChatWidget { background-color: ${center}; }
+QLabel#MacLightUnreadBadge { background-color: ${accent}; color: ${accentText}; border-radius: 8px; font-size: 10px; font-weight: 600; padding: 0px 4px; min-height: 16px; max-height: 16px; }
+QToolButton#MacLightInfoToggle:checked, QToolButton#MacLightChatToggle:checked { background-color: ${hover}; }
+QWidget#MacLightProfileHeader { background-color: transparent; }
+QLabel#MacLightProfileStatus { font-size: 12px; color: ${text2}; padding: 2px 10px; border-radius: 10px; background-color: ${surface2}; }
+QLabel#MacLightProfileStatus[maclightTone="talk"] { color: ${talk}; }
+QLabel#MacLightProfileStatus[maclightTone="warn"] { color: ${warn}; background-color: ${warnBg}; }
+QLabel#MacLightProfileStatus[maclightTone="danger"] { color: ${danger}; background-color: ${dangerBg}; }
+QLabel#MacLightProfileStatus[maclightTone="muted"] { color: ${muted}; }
+QLabel#MacLightProfileStatus[maclightTone="away"] { color: ${away}; background-color: ${awayBg}; }
+/* 自己离开时的提醒条 */
+QWidget#MacLightAwayNotice { background-color: ${awayBg}; border: 1px solid ${away/90}; border-radius: 8px; margin: 8px 8px 2px 8px; }
+QLabel#MacLightAwayNoticeText { color: ${away}; font-size: 12px; background-color: transparent; }
+QLabel#MacLightAwayNoticeIcon { background-color: transparent; }
+QToolButton#MacLightAwayNoticeBack { background-color: ${away}; color: #1A1500; border: none; border-radius: 6px; padding: 3px 14px; font-size: 12px; font-weight: 600; }
+QToolButton#MacLightAwayNoticeBack:hover { background-color: ${away/220}; }
+QTextEdit#InfoFrame, QTextBrowser#InfoFrame { background-color: transparent; border: none; border-radius: 0px; font-size: 12px; }
+QTextEdit#InfoFrame > QWidget#qt_scrollarea_viewport, QTextBrowser#InfoFrame > QWidget#qt_scrollarea_viewport { background-color: transparent; }
+
+/* ========== 3.7.6 服务器竖栏右键菜单 ========== */
+QMenu#MacLightRailMenu { padding: 6px; min-width: 220px; }
+QWidget#MacLightRailMenuHeader { background-color: transparent; }
+QLabel#MacLightRailMenuTitle { color: ${text}; font-weight: 600; font-size: 12.5px; }
+QLabel#MacLightRailMenuStatus { font-size: 11px; }
+QPushButton#MacLightRailMenuRow { text-align: left; border: none; border-radius: 7px; padding: 7px 10px; min-height: 18px; background-color: transparent; color: ${text2}; }
+QPushButton#MacLightRailMenuRow:hover { background-color: ${hover}; color: ${text}; }
+QPushButton#MacLightRailMenuRow[maclightDanger="true"] { color: ${danger}; }
+QPushButton#MacLightRailMenuRow[maclightDanger="true"]:hover { background-color: ${dangerBg}; color: ${danger}; }
+/* ========== 3.7.6 书签管理（方案 B：卡片网格 + 右侧编辑面板） ========== */
+QWidget#MacLightBookmarkGrid, QWidget#MacLightBookmarkCards { background-color: ${side}; }
+QScrollArea#MacLightBookmarkScroll, QScrollArea#MacLightBookmarkPanelScroll { background-color: transparent; border: none; }
+QScrollArea#MacLightBookmarkScroll > QWidget > QWidget, QScrollArea#MacLightBookmarkPanelScroll > QWidget > QWidget { background-color: transparent; }
+QLineEdit#MacLightBookmarkSearch { min-height: 30px; padding: 0px 10px; border: 1px solid ${border}; border-radius: 8px; background-color: ${surface2}; color: ${text}; }
+QComboBox#MacLightBookmarkFolders { min-height: 30px; padding: 0px 10px; border: 1px solid ${border}; border-radius: 8px; background-color: ${surface2}; color: ${text2}; }
+QPushButton#MacLightBookmarkPrimary { min-height: 32px; padding: 0px 16px; border: none; border-radius: 8px; background-color: ${accent}; color: ${accentText}; font-weight: 600; }
+QPushButton#MacLightBookmarkPrimary:hover { background-color: ${accentHover}; }
+QPushButton#MacLightBookmarkGhost { min-height: 30px; padding: 0px 12px; border: 1px solid ${border}; border-radius: 8px; background-color: transparent; color: ${text2}; }
+QPushButton#MacLightBookmarkGhost:hover { background-color: ${hover}; color: ${text}; }
+QPushButton#MacLightBookmarkDanger { min-height: 32px; padding: 0px 12px; border: none; border-radius: 8px; background-color: transparent; color: ${danger}; }
+QPushButton#MacLightBookmarkDanger:hover { background-color: ${dangerBg}; }
+QFrame#MacLightBookmarkCard { background-color: ${surface}; border: 1px solid ${border}; border-radius: 12px; }
+QFrame#MacLightBookmarkCard:hover { border-color: ${faint}; }
+QFrame#MacLightBookmarkCard[maclightSelected="true"] { border: 1px solid ${accent}; }
+QLabel#MacLightBookmarkCardTitle { color: ${text}; font-weight: 600; font-size: 13px; background: transparent; }
+QLabel#MacLightBookmarkCardAddress { color: ${muted}; font-size: 11px; background: transparent; }
+QPushButton#MacLightBookmarkCardConnect { min-height: 28px; border: none; border-radius: 7px; background-color: ${accent}; color: ${accentText}; font-weight: 600; font-size: 12px; }
+QPushButton#MacLightBookmarkCardConnect:hover { background-color: ${accentHover}; }
+QPushButton#MacLightBookmarkCardEdit { min-height: 28px; padding: 0px 12px; border: 1px solid ${border}; border-radius: 7px; background-color: ${surface2}; color: ${text2}; font-size: 12px; }
+QPushButton#MacLightBookmarkCardEdit:hover { background-color: ${hover}; color: ${text}; }
+QLabel#MacLightBookmarkEmpty { color: ${faint}; padding: 30px; }
+QWidget#MacLightBookmarkPanel { background-color: ${surface}; border-left: 1px solid ${border}; }
+QLabel#MacLightBookmarkPanelTitle { color: ${text}; font-size: 14px; font-weight: 600; }
+QPushButton#MacLightBookmarkPanelClose { border: none; border-radius: 13px; background-color: transparent; color: ${muted}; }
+QPushButton#MacLightBookmarkPanelClose:hover { background-color: ${hover}; color: ${text}; }

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 独立浅色界面图标；采用统一细线和圆端点，保留原生状态语义。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="#7F9EB5" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17V9A5 5 0 0 1 17 9C17 12 12 12 12 16V18M7 17A4 4 0 0 0 15 17"/><path d="M19 8Q23 11 19 14"/></g></svg>

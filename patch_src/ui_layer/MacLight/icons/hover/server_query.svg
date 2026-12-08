@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 独立浅色界面图标；采用统一细线和圆端点，保留原生状态语义。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="#1C1C1E" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="6.4" rx="2.2"/><rect x="3.5" y="13.6" width="17" height="6.4" rx="2.2"/><circle cx="7" cy="7.2" r="0.5"/><circle cx="7" cy="16.8" r="0.5"/><path d="M14.2 7.2h3.2M14.2 16.8h3.2M12 10.4v3.2"/><path d="M7 6L9 7L7 8M11 8H14"/></g></svg>
