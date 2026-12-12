@@ -16,13 +16,13 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("TeamSpeak Remastered 安装程序")]
 [assembly: AssemblyProduct("TeamSpeak Remastered")]
 [assembly: AssemblyCompany("@Rootkit")]
-[assembly: AssemblyVersion("3.7.9.0")]
-[assembly: AssemblyFileVersion("3.7.9.0")]
+[assembly: AssemblyVersion("3.7.11.0")]
+[assembly: AssemblyFileVersion("3.7.11.0")]
 
 static class Product
 {
     public const string Name = "TeamSpeak Remastered";
-    public const string Version = "3.7.9";
+    public const string Version = "3.7.11";
     public const string Author = "@Rootkit";
     public const string ExeName = "ts3client_win64.exe";
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TeamSpeakRemastered";

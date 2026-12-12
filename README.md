@@ -6,7 +6,7 @@
 
 **TeamSpeak 3 客户端的非官方重制版：深色专业界面、多服务器竖栏、卡片式书签，原有功能一个不少。**
 
-当前版本 **3.7.9** · 作者 **@Rootkit** · Windows x64
+当前版本 **3.7.11** · 作者 **@Rootkit** · Windows x64
 
 [下载最新版本](../../releases/latest) · [更新日志](CHANGELOG.md) · [从源码构建](#从源码构建)
 
@@ -68,8 +68,8 @@ TeamSpeak Remastered 在 TeamSpeak 3 客户端（3.6.2 中文版）的基础上�
 
 | 文件 | 说明 |
 |---|---|
-| `TeamSpeak-Remastered-3.7.9-Setup.exe` | 安装程序（推荐）。默认安装到 `%LOCALAPPDATA%\Programs\TeamSpeak Remastered`，不需要管理员权限，可选创建桌面和开始菜单快捷方式。卸载可在「设置 → 应用」中进行，也可以运行安装目录里的卸载脚本。 |
-| `TeamSpeak-Remastered-3.7.9-win64.zip` | 免安装压缩包。解压后运行 `ts3client_win64.exe` 即可。 |
+| `TeamSpeak-Remastered-3.7.11-Setup.exe` | 安装程序（推荐）。默认安装到 `%LOCALAPPDATA%\Programs\TeamSpeak Remastered`，不需要管理员权限，可选创建桌面和开始菜单快捷方式。卸载可在「设置 → 应用」中进行，也可以运行安装目录里的卸载脚本。 |
+| `TeamSpeak-Remastered-3.7.11-win64.zip` | 免安装压缩包。解压后运行 `ts3client_win64.exe` 即可。 |
 
 安装程序还支持静默安装：`Setup.exe /silent [/dir=安装位置] [/nodesktop] [/nostartmenu]`。
 

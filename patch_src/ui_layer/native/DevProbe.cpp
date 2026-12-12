@@ -44,8 +44,40 @@
 #include <QtWidgets/QScrollBar>
 
 #include <functional>
+#include <algorithm>
+#include <QtCore/QHash>
 
 namespace {
+
+// 开发探针：统计各控件收到的重绘、样式与布局类事件（定位闪烁）
+class EventCounter final : public QObject {
+public:
+    using QObject::QObject;
+    QHash<QString, int> counts;
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        const char *kind = nullptr;
+        switch (event->type()) {
+        case QEvent::Paint: kind = "Paint"; break;
+        case QEvent::Polish: kind = "Polish"; break;
+        case QEvent::StyleChange: kind = "StyleChange"; break;
+        case QEvent::LayoutRequest: kind = "LayoutRequest"; break;
+        case QEvent::PaletteChange: kind = "PaletteChange"; break;
+        case QEvent::Resize: kind = "Resize"; break;
+        case QEvent::Move: kind = "Move"; break;
+        case QEvent::Show: kind = "Show"; break;
+        case QEvent::Hide: kind = "Hide"; break;
+        case QEvent::ZOrderChange: kind = "ZOrderChange"; break;
+        default: return false;
+        }
+        if (!watched->isWidgetType()) return false;
+        auto *w = static_cast<QWidget *>(watched);
+        const QWidget *top = w->window();
+        counts[QStringLiteral("%1  %2#%3  (窗口 %4)").arg(QLatin1String(kind), QLatin1String(w->metaObject()->className()), w->objectName(),
+            QLatin1String(top ? top->metaObject()->className() : ""))]++;
+        return false;
+    }
+};
 
 QMainWindow *mainWindow() {
     for (QWidget *w : QApplication::topLevelWidgets()) if (w->inherits("MainWindow") && w->isVisible()) return qobject_cast<QMainWindow *>(w);
@@ -64,6 +96,7 @@ public:
     }
 private:
     QString dir;
+    EventCounter *counter = nullptr;
     QTextStream *out = nullptr;
 
     void poll() {
@@ -93,6 +126,28 @@ private:
         const QString command = parts.value(0);
         QMainWindow *main = mainWindow();
         if (command == QLatin1String("shot")) shot(parts.value(1, QStringLiteral("shot")));
+        else if (command == QLatin1String("geo") && main) {
+            // geo <对象名>：输出主窗口内同名控件的位置、尺寸、建议尺寸与最小尺寸（窗口坐标）
+            for (QWidget *w : main->findChildren<QWidget *>(parts.value(1))) {
+                const QPoint at = w->mapTo(main, QPoint());
+                *out << w->metaObject()->className() << " visible=" << w->isVisible() << " at=" << at.x() << "," << at.y() << " size=" << w->width() << "x" << w->height()
+                     << " hint=" << w->sizeHint().width() << " min=" << w->minimumSizeHint().width() << "/" << w->minimumWidth() << "\n";
+            }
+        }
+        else if (command == QLatin1String("evcount")) {
+            // evcount start：开始统计；evcount stop [N]：输出期间各控件收到的重绘/样式/布局事件次数（前 N 名）
+            if (parts.value(1) == QLatin1String("start")) {
+                if (!counter) { counter = new EventCounter(this); }
+                counter->counts.clear(); qApp->installEventFilter(counter); *out << "开始统计\n";
+            } else if (counter) {
+                qApp->removeEventFilter(counter);
+                QList<QPair<int, QString>> rows;
+                for (auto it = counter->counts.cbegin(); it != counter->counts.cend(); ++it) rows.append({it.value(), it.key()});
+                std::sort(rows.begin(), rows.end(), [](const QPair<int, QString> &a, const QPair<int, QString> &b) { return a.first > b.first; });
+                const int limit = parts.value(2, QStringLiteral("40")).toInt();
+                for (int i = 0; i < rows.size() && i < limit; ++i) *out << rows[i].first << "  " << rows[i].second << "\n";
+            }
+        }
         else if (command == QLatin1String("grabmenu")) {
             // 截取屏幕上可见菜单所在区域的真实像素（含系统窗口区域裁切），并报告菜单尺寸与布局建议尺寸
             for (QWidget *w : QApplication::topLevelWidgets()) {

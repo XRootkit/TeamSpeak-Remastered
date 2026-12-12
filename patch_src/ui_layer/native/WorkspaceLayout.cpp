@@ -3,6 +3,7 @@
 #include "NativeAvatar.h"
 #include "BackgroundAppearance.h"
 #include "BookmarkData.h"
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
@@ -961,6 +962,21 @@ bool talkingRole(const QString &role) {
 }
 
 // 个人语音条：显示自己的昵称与所在频道，按钮直接触发原工具栏动作。
+// 3.7.11：语音中心的昵称与状态行放不下时用“…”缩短，不撑大左侧文字区、不挤压右侧三个按钮
+class ElidedStatusLabel final : public QLabel {
+public:
+    using QLabel::QLabel;
+    QSize minimumSizeHint() const override { return QSize(fontMetrics().horizontalAdvance(QStringLiteral("● …")), QLabel::minimumSizeHint().height()); }
+protected:
+    void paintEvent(QPaintEvent *) override {
+        QPainter painter(this);
+        painter.setPen(palette().color(foregroundRole()));
+        painter.setFont(font());
+        const QRect area = contentsRect();
+        painter.drawText(area, Qt::AlignLeft | Qt::AlignVCenter, fontMetrics().elidedText(text(), Qt::ElideRight, area.width()));
+    }
+};
+
 class VoiceDock final : public QWidget {
 public:
     VoiceDock(QMainWindow *window, QTabWidget *servers, const WorkspaceIconProvider &icons, const WorkspaceStateResolver &states)
@@ -976,9 +992,9 @@ public:
         avatar = new AvatarBadge(34, this);
         auto *texts = new QVBoxLayout;
         texts->setSpacing(1);
-        name = new QLabel(this);
+        name = new ElidedStatusLabel(this);
         name->setObjectName(QStringLiteral("MacLightDockName"));
-        status = new QLabel(this);
+        status = new ElidedStatusLabel(this);
         status->setObjectName(QStringLiteral("MacLightDockStatus"));
         texts->addWidget(name);
         texts->addWidget(status);
@@ -1080,8 +1096,14 @@ private:
         if (!notice || !noticeText) return;
         const QString text = message.isEmpty() ? QStringLiteral("你当前处于离开状态") : QStringLiteral("你当前处于离开状态 · ") + message;
         if (noticeText->text() != text) noticeText->setText(text);
-        if (visible == notice->isHidden()) notice->setVisible(visible);
+        // 3.7.11：提醒条出现会让频道树整体下移；快速开关离开状态时不让它来回跳。
+        // 进入离开状态稳定约 0.4 秒后才显示，回来时立即隐藏。
+        if (!visible) { noticeSince.invalidate(); if (!notice->isHidden()) notice->hide(); return; }
+        if (!notice->isHidden()) return;
+        if (!noticeSince.isValid()) { noticeSince.start(); QTimer::singleShot(420, this, [this] { refresh(); }); return; }
+        if (noticeSince.elapsed() >= 400) notice->show();
     }
+    QElapsedTimer noticeSince;
 private:
     QPointer<QMainWindow> window;
     QPointer<QTabWidget> servers;

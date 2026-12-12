@@ -270,6 +270,7 @@ void paintCaption(HWND hwnd,HDC supplied);
 void updateCaptionOverlay(HWND hwnd);
 void destroyCaptionOverlay(HWND hwnd);
 bool captionClosing=false;
+bool captionRedrawLocked=false;   // 3.7.11：更换图标/标题期间暂停系统重画
 struct CaptionTransition {
     qreal hover[4]{};
     qreal pressed[4]{};
@@ -541,6 +542,13 @@ void updateCaptionOverlay(HWND owner) {
     if(updating) return;
     QScopedValueRollback<bool> guard(updating,true);
     const quintptr key=reinterpret_cast<quintptr>(owner);
+    // 拖动/缩放过程中不显示浮层（见 frameProc 中 WM_ENTERSIZEMOVE）；暂停重画期间保持原状
+    if(captionRedrawLocked) return;
+    if(GetPropW(owner,L"TS3MacLightSizeMove")) {
+        const auto found=captionOverlays.constFind(key);
+        if(found!=captionOverlays.cend() && IsWindow(found->window) && IsWindowVisible(found->window)) ShowWindow(found->window,SW_HIDE);
+        return;
+    }
     if(!IsWindowVisible(owner) || IsIconic(owner)) {
         const auto found=captionOverlays.constFind(key);
         if(found!=captionOverlays.cend() && IsWindow(found->window)) ShowWindow(found->window,SW_HIDE);
@@ -711,7 +719,7 @@ void paintCaptionDirect(HWND hwnd,HDC supplied) {
 
 void paintCaption(HWND hwnd,HDC supplied=nullptr) {
     if(supplied) { paintCaptionDirect(hwnd,supplied);return; }
-    if(captionClosing || QCoreApplication::closingDown()) return;
+    if(captionClosing || captionRedrawLocked || QCoreApplication::closingDown()) return;
     if(!IsWindow(hwnd) || IsIconic(hwnd)) { updateCaptionOverlay(hwnd);return; }
     RECT native{},client{};POINT origin{};
     if(!GetWindowRect(hwnd,&native) || !GetClientRect(hwnd,&client) || !ClientToScreen(hwnd,&origin)) return;
@@ -914,6 +922,31 @@ LRESULT CALLBACK frameProc(HWND hwnd,UINT message,WPARAM wparam,LPARAM lparam,UI
         return 0;
     }
     quint64 transitionToken=0;
+    // 3.7.11：拖动/缩放窗口期间隐藏按钮浮层。浮层是独立窗口，只能在收到移动消息后才跟上，
+    // 每一帧都会落后主窗口一点（Win11 上表现为标题栏按钮拖动时闪烁）；标题栏本身已画好相同按钮，随窗口一起移动。
+    if(message==WM_ENTERSIZEMOVE) {
+        SetPropW(hwnd,L"TS3MacLightSizeMove",reinterpret_cast<HANDLE>(1));
+        const auto overlay=captionOverlays.constFind(reinterpret_cast<quintptr>(hwnd));
+        if(overlay!=captionOverlays.cend() && IsWindow(overlay->window)) ShowWindow(overlay->window,SW_HIDE);
+    } else if(message==WM_EXITSIZEMOVE) {
+        RemovePropW(hwnd,L"TS3MacLightSizeMove");
+        const LRESULT done=DefSubclassProc(hwnd,message,wparam,lparam);
+        paintCaption(hwnd);
+        return done;
+    }
+    // 3.7.11：系统处理更换图标/标题时会先自行画一遍原生标题栏，再由自绘覆盖，造成闪烁（状态角标随离开状态更换图标时明显）。
+    // 处理期间暂时去掉 WS_VISIBLE 标记（窗口仍在屏幕上，只是系统不重画），处理完再自绘一次。
+    if((message==WM_SETICON || message==WM_SETTEXT) && (GetWindowLongPtrW(hwnd,GWL_STYLE)&WS_VISIBLE)) {
+        const LONG_PTR style=GetWindowLongPtrW(hwnd,GWL_STYLE);
+        captionRedrawLocked=true;
+        SetWindowLongPtrW(hwnd,GWL_STYLE,style&~WS_VISIBLE);
+        const LRESULT done=DefSubclassProc(hwnd,message,wparam,lparam);
+        SetWindowLongPtrW(hwnd,GWL_STYLE,style);
+        captionRedrawLocked=false;
+        paintCaption(hwnd);
+        return done;
+    }
+    if(captionRedrawLocked && (message==WM_STYLECHANGING || message==WM_STYLECHANGED)) return DefSubclassProc(hwnd,message,wparam,lparam);
     if(message==WM_SYSCOMMAND) {
         const UINT command=UINT(wparam&0xfff0);
         if(command==SC_MINIMIZE || command==SC_MAXIMIZE || command==SC_RESTORE || command==SC_CLOSE) {

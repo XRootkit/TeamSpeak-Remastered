@@ -1,4 +1,4 @@
-﻿# 重建 3.7.9 界面层与程序图标并登记补丁清单（需要 MSVC 14.29、Windows SDK、Qt 5.15.2 msvc2019_64、Node.js）
+﻿# 重建 3.7.11 界面层与程序图标并登记补丁清单（需要 MSVC 14.29、Windows SDK、Qt 5.15.2 msvc2019_64、Node.js）
 # 示例：
 #   .\patch_src\Build-Patch.ps1 -QtDirectory 'C:\Qt\5.15.2\msvc2019_64' `
 #       -CompilerPath 'C:\BuildTools\VC\Tools\MSVC\14.29.30133\bin\Hostx64\x64\cl.exe' `
@@ -8,8 +8,8 @@ param([string]$QtDirectory, [string]$RccPath, [string]$CompilerPath, [string]$En
 $ErrorActionPreference = 'Stop'
 $patchRoot = $PSScriptRoot
 $releaseRoot = Split-Path -Parent $patchRoot
-$version = '3.7.9'
-$previousVersion = '3.7.8'
+$version = '3.7.11'
+$previousVersion = '3.7.9'
 $runtimeName = "teamspeak_$version"
 $runtime = Join-Path $releaseRoot $runtimeName
 $files = @('ts3client_win64.exe', 'ui_layer\MacLightUi.dll', 'ui_layer\MacLight.rcc', 'ui_layer\MacLight\icons\MacLightIcons.zip')
@@ -25,7 +25,7 @@ if (Test-Path -LiteralPath $installer) { $env:PATH = $installer + ';' + $env:PAT
 if (-not $RccPath -and $QtDirectory) { $RccPath = Join-Path $QtDirectory 'bin\rcc.exe' }
 
 # 1. 编译到临时目录，不直接写运行目录
-$stage = Join-Path $env:TEMP ('ts3-ui-379-build-' + [Guid]::NewGuid().ToString('N'))
+$stage = Join-Path $env:TEMP ('ts3-ui-3711-build-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
 $layer = Join-Path $patchRoot 'ui_layer'
 & node (Join-Path $layer 'Refresh-StatusResources.cjs')
