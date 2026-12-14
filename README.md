@@ -6,7 +6,7 @@
 
 **TeamSpeak 3 客户端的非官方重制版：深色专业界面、多服务器竖栏、卡片式书签，原有功能一个不少。**
 
-当前版本 **3.7.11** · 作者 **@Rootkit** · Windows x64
+当前版本 **3.7.13** · 作者 **@Rootkit** · Windows x64
 
 [下载最新版本](../../releases/latest) · [更新日志](CHANGELOG.md) · [从源码构建](#从源码构建)
 
@@ -43,6 +43,7 @@ TeamSpeak Remastered 在 TeamSpeak 3 客户端（3.6.2 中文版）的基础上�
 - 深色 / 浅色 / 跟随系统三种主题，6 种强调色，支持自定义背景图（可调透明度和模糊）。
 - 圆形头像（支持动图头像），正在说话时显示绿环；离开的用户整行变淡并显示黄色月亮。
 - 语音中心：麦克风、扬声器、离开三个按钮集中在左下角。
+- 「按键通话 / 语音感应」一键切换：齿轮上方的按钮单击即可切换，「● 已连接」后面显示当前模式。不需要时，可以在「设置 → 输入」页顶部的开关里关闭。
 - 圆角窗口（Windows 11 上由系统绘制，无锯齿）、圆形窗口按钮、去掉对话框上无用的「?」按钮。
 - 任务栏和托盘图标会随状态变化：说话、关麦、静音、离开、未连接各有角标。
 
@@ -68,8 +69,8 @@ TeamSpeak Remastered 在 TeamSpeak 3 客户端（3.6.2 中文版）的基础上�
 
 | 文件 | 说明 |
 |---|---|
-| `TeamSpeak-Remastered-3.7.11-Setup.exe` | 安装程序（推荐）。默认安装到 `%LOCALAPPDATA%\Programs\TeamSpeak Remastered`，不需要管理员权限，可选创建桌面和开始菜单快捷方式。卸载可在「设置 → 应用」中进行，也可以运行安装目录里的卸载脚本。 |
-| `TeamSpeak-Remastered-3.7.11-win64.zip` | 免安装压缩包。解压后运行 `ts3client_win64.exe` 即可。 |
+| `TeamSpeak-Remastered-3.7.13-Setup.exe` | 安装程序（推荐）。默认安装到 `%LOCALAPPDATA%\Programs\TeamSpeak Remastered`，不需要管理员权限，可选创建桌面和开始菜单快捷方式。卸载可在「设置 → 应用」中进行，也可以运行安装目录里的卸载脚本。 |
+| `TeamSpeak-Remastered-3.7.13-win64.zip` | 免安装压缩包。解压后运行 `ts3client_win64.exe` 即可。 |
 
 安装程序还支持静默安装：`Setup.exe /silent [/dir=安装位置] [/nodesktop] [/nostartmenu]`。
 

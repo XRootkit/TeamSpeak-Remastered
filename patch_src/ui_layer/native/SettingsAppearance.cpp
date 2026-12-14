@@ -425,6 +425,8 @@ public:
         queued = true;
         QTimer::singleShot(0, this, [this] { queued = false; place(); });
     }
+    // 3.7.13：窗口出现前就放好，避免第一帧没有这两个按钮、随后才出现
+    void placeNow() { place(); }
 protected:
     bool eventFilter(QObject *, QEvent *event) override {
         if (event->type() == QEvent::Resize || event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest) schedule();
@@ -524,6 +526,8 @@ protected:
                 QTimer::singleShot(0, this, [login] { if (login && login->isVisible()) showImport(login, {}, true); });
             }
         }
+        // 3.7.13：选项窗口在出现前（Show 事件）就完成整理和底部按钮，不再等到显示之后
+        if (event->type() == QEvent::Show && watched->isWidgetType() && watched->inherits("OptionsDialog")) attach();
         switch (event->type()) { case QEvent::Show: case QEvent::Polish: case QEvent::ChildAdded: schedule(); break; default: break; }
         return false;
     }
@@ -551,6 +555,7 @@ private:
             row->addWidget(skin); row->addWidget(import);
             // 不把新按钮登记到原 buttonBox，避免未知 ButtonRole 进入客户端业务槽。
             auto *placement = new FooterPlacement(buttons, host, skin, import);
+            placement->placeNow();
             placement->schedule();
             const QPointer<QWidget> parent(window);
             connect(skin, &QPushButton::clicked, this, [parent] { if (parent) showSkinSettings(parent); });

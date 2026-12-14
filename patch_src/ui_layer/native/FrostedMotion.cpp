@@ -101,8 +101,10 @@ protected:
         }
         painter->save();painter->setClipRect(surface->rect(),Qt::IntersectClip);
         // 底板始终完整不透明，缩放边缘不依赖顶层透明背板或桌面像素。
+        // 3.7.13：对话框的窗口底色是透明的（由磨砂材质绘制），以前这里退回固定的近白色 (247,248,250)，
+        // 深色主题下打开设置等窗口时会先白一下再淡入。改用当前主题的应用窗口底色。
         const QBrush base=surface->palette().brush(QPalette::Window);
-        if(!base.isOpaque()) painter->fillRect(surface->rect(),QColor(247,248,250));
+        if(!base.isOpaque()) { QColor themed=qApp->palette().color(QPalette::Window);themed.setAlpha(255);painter->fillRect(surface->rect(),themed); }
         painter->fillRect(surface->rect(),base);
         const QImage under=frostedUnderlyingImage(surface);
         if(!under.isNull()) painter->drawImage(frostedMaterialBounds(surface),under);

@@ -3,6 +3,7 @@
 #include "NativeAvatar.h"
 #include "BackgroundAppearance.h"
 #include "BookmarkData.h"
+#include "VoiceMode.h"
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
@@ -428,6 +429,9 @@ public:
         layout->addWidget(add);
         layout->addWidget(bookmarks);
         layout->addStretch(1);
+        // 3.7.10 个人定制：齿轮上方的按键通话 / 语音感应切换按钮，与齿轮之间多留一点间距避免误点
+        layout->addWidget(createVoiceModeRailButton(this), 0, Qt::AlignHCenter);
+        layout->addSpacing(4);
         options = railButton(this, QStringLiteral("MacLightRailTool"), QStringLiteral("选项"));
         layout->addWidget(options);
         QObject::connect(add, &QToolButton::clicked, this, [this] { trigger(QStringLiteral("连接")); });
@@ -962,7 +966,7 @@ bool talkingRole(const QString &role) {
 }
 
 // 个人语音条：显示自己的昵称与所在频道，按钮直接触发原工具栏动作。
-// 3.7.11：语音中心的昵称与状态行放不下时用“…”缩短，不撑大左侧文字区、不挤压右侧三个按钮
+// 3.7.10 修正：语音中心状态行放不下时用“…”缩短，不再撑大左侧文字区、挤压右侧三个按钮
 class ElidedStatusLabel final : public QLabel {
 public:
     using QLabel::QLabel;
@@ -996,8 +1000,16 @@ public:
         name->setObjectName(QStringLiteral("MacLightDockName"));
         status = new ElidedStatusLabel(this);
         status->setObjectName(QStringLiteral("MacLightDockStatus"));
+        status->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         texts->addWidget(name);
-        texts->addWidget(status);
+        // 3.7.10 个人定制：状态行后面加当前输入模式标签（方案 A），只在已连接时显示
+        auto *statusRow = new QHBoxLayout;
+        statusRow->setSpacing(8);
+        statusRow->addWidget(status, 0);
+        modeTag = createVoiceModeStatusTag(this);
+        modeTag->hide();
+        statusRow->addWidget(modeTag, 1);
+        texts->addLayout(statusRow);
         top->addWidget(avatar);
         top->addLayout(texts, 1);
         layout->addLayout(top);
@@ -1036,6 +1048,15 @@ public:
             const bool on = action && action->isCheckable() ? action->isChecked() : selfRole == roleFor.value(button);
             if (button->isChecked() != on) button->setChecked(on);
             button->setEnabled(action && action->isEnabled());
+            // 3.7.13：原动作状态一变就刷新（不等 0.7 秒轮询），离开提醒条随点击立即出现
+            if (action && !action->property("maclightDockHooked").toBool()) {
+                action->setProperty("maclightDockHooked", true);
+                QObject::connect(action, &QAction::changed, this, [this] {
+                    if (refreshQueued) return;
+                    refreshQueued = true;
+                    QTimer::singleShot(0, this, [this] { refreshQueued = false; refresh(); });
+                });
+            }
         }
         // 开着显示常规图标，关闭/静音时显示带斜线的状态图标；主题或状态变化时才更换
         const QString key = QStringLiteral("%1|%2|%3|%4").arg(mic->isChecked()).arg(speaker->isChecked()).arg(away->isChecked()).arg(themeRevision());
@@ -1077,6 +1098,7 @@ public:
             avatar->setSource(plain, nativeUserAvatarPath(selfIndex), talkingRole(role));
         }
         if (wasConnected != status->property("maclightConnected").toBool()) { status->style()->unpolish(status); status->style()->polish(status); }
+        if (modeTag) setVoiceModeStatusTagConnected(modeTag, status->property("maclightConnected").toBool());
         updateNotice(!self.isEmpty() && away->isChecked(), awayMessage);
     }
     // 自己处于离开状态时，频道树顶部显示提醒条；“回来”直接触发原离开动作
@@ -1096,14 +1118,19 @@ private:
         if (!notice || !noticeText) return;
         const QString text = message.isEmpty() ? QStringLiteral("你当前处于离开状态") : QStringLiteral("你当前处于离开状态 · ") + message;
         if (noticeText->text() != text) noticeText->setText(text);
-        // 3.7.11：提醒条出现会让频道树整体下移；快速开关离开状态时不让它来回跳。
-        // 进入离开状态稳定约 0.4 秒后才显示，回来时立即隐藏。
-        if (!visible) { noticeSince.invalidate(); if (!notice->isHidden()) notice->hide(); return; }
-        if (!notice->isHidden()) return;
-        if (!noticeSince.isValid()) { noticeSince.start(); QTimer::singleShot(420, this, [this] { refresh(); }); return; }
-        if (noticeSince.elapsed() >= 400) notice->show();
+        // 3.7.13：提醒条出现会让频道树整体下移。第一次切换立即生效；之后 0.4 秒内的连续切换只按最后结果处理一次，
+        // 快速开关离开状态时最多每 0.4 秒重排一次，不会来回跳。
+        const bool shown = !notice->isHidden();
+        if (visible == shown) return;
+        const qint64 waited = noticeChanged.isValid() ? noticeChanged.elapsed() : 400;
+        if (waited >= 400) { notice->setVisible(visible); noticeChanged.start(); return; }
+        if (noticePending) return;
+        noticePending = true;
+        QTimer::singleShot(int(400 - waited) + 20, this, [this] { noticePending = false; refresh(); });
     }
-    QElapsedTimer noticeSince;
+    QElapsedTimer noticeChanged;
+    bool noticePending = false;
+    bool refreshQueued = false;
 private:
     QPointer<QMainWindow> window;
     QPointer<QTabWidget> servers;
@@ -1111,6 +1138,7 @@ private:
     WorkspaceStateResolver states;
     AvatarBadge *avatar = nullptr;
     QLabel *name = nullptr, *status = nullptr;
+    QWidget *modeTag = nullptr;
     QBoxLayout *mainLayout = nullptr;
     bool compact = false;
     int arrangement = -1;   // 0 上下两行；1 宽屏单行（带文字）；2 紧凑单行（仅图标）

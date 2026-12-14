@@ -549,6 +549,8 @@ void updateCaptionOverlay(HWND owner) {
         if(found!=captionOverlays.cend() && IsWindow(found->window) && IsWindowVisible(found->window)) ShowWindow(found->window,SW_HIDE);
         return;
     }
+    // 3.7.13：最小化期间以及从最小化恢复的展开动画期间不建浮层（见 frameProc 中 WM_SIZE）
+    if(GetPropW(owner,L"TS3MacLightRestoreHold")) return;
     if(!IsWindowVisible(owner) || IsIconic(owner)) {
         const auto found=captionOverlays.constFind(key);
         if(found!=captionOverlays.cend() && IsWindow(found->window)) ShowWindow(found->window,SW_HIDE);
@@ -842,6 +844,7 @@ LRESULT CALLBACK frameProc(HWND hwnd,UINT message,WPARAM wparam,LPARAM lparam,UI
         destroyCaptionOverlay(hwnd);
         removeCaptionTransition(hwnd);
         RemovePropW(hwnd,L"TS3MacLightHotButton"); RemovePropW(hwnd,L"TS3MacLightPressedButton"); RemovePropW(hwnd,L"TS3MacLightDownButton");
+        RemovePropW(hwnd,L"TS3MacLightRestoreHold"); RemovePropW(hwnd,L"TS3MacLightSizeMove");
         RemoveWindowSubclass(hwnd,frameProc,FrameSubclassId);
         return DefSubclassProc(hwnd,message,wparam,lparam);
     }
@@ -947,6 +950,22 @@ LRESULT CALLBACK frameProc(HWND hwnd,UINT message,WPARAM wparam,LPARAM lparam,UI
         return done;
     }
     if(captionRedrawLocked && (message==WM_STYLECHANGING || message==WM_STYLECHANGED)) return DefSubclassProc(hwnd,message,wparam,lparam);
+    // 3.7.13：按钮浮层是主窗口拥有的独立窗口。最小化时若交给系统自动隐藏，恢复时系统会立即把它显示出来，
+    // 而主窗口还在播放 Win11 展开动画，于是屏幕上先冒出一组悬空的按钮（从最小化恢复/最大化时明显）。
+    // 因此最小化前就销毁浮层，恢复后等展开动画结束再重建；其间标题栏按钮由主窗口自绘，外观不变。
+    if((message==WM_SYSCOMMAND && UINT(wparam&0xfff0)==SC_MINIMIZE) || (message==WM_SIZE && wparam==SIZE_MINIMIZED)) {
+        SetPropW(hwnd,L"TS3MacLightRestoreHold",reinterpret_cast<HANDLE>(1));
+        destroyCaptionOverlay(hwnd);
+    } else if(message==WM_WINDOWPOSCHANGED && GetPropW(hwnd,L"TS3MacLightRestoreHold") && !IsIconic(hwnd) && IsWindowVisible(hwnd)) {
+        // 恢复（含从托盘重新显示）：等展开动画结束再重建浮层；连续多次变化只以最后一次为准
+        static quint64 restoreSerial=0;
+        const quint64 serial=++restoreSerial;
+        QTimer::singleShot(350,qApp,[hwnd,serial] {
+            if(serial!=restoreSerial || !IsWindow(hwnd) || IsIconic(hwnd)) return;
+            RemovePropW(hwnd,L"TS3MacLightRestoreHold");
+            updateCaptionOverlay(hwnd);
+        });
+    }
     if(message==WM_SYSCOMMAND) {
         const UINT command=UINT(wparam&0xfff0);
         if(command==SC_MINIMIZE || command==SC_MAXIMIZE || command==SC_RESTORE || command==SC_CLOSE) {
@@ -1451,13 +1470,19 @@ installDevProbe();
 protected:
     bool eventFilter(QObject *watched,QEvent *event) override {
         if(!valid || applying || frostedSamplingActive() || frostedMotionSamplingActive()) return false;
+        // 3.7.13：Qt 在窗口真正出现在屏幕之前发出 Show 事件。此时立即接管标题栏与边框，
+        // 新窗口第一次出现就是自绘样式；以前排队到下一轮才接管，窗口会先以系统原生标题栏显示约 0.2 秒（打开设置等窗口时闪烁）。
+        // 放在下面“界面层自建控件”判断之前：导入旧配置、外观设置等界面层自己的窗口同样需要。
+        if(event->type()==QEvent::Show) if(auto *window=qobject_cast<QWidget *>(watched)) if(window->isWindow()) { prepareFrame(window); cloakUntilPainted(window); }
         // 界面层自己创建的控件（MacLight* 与背景画布）发出的样式事件不再触发全局重算，避免周期性重绘与闪烁
         if(auto *own=qobject_cast<QWidget *>(watched)) {
             const QString name=own->objectName();
             if(name.startsWith(QLatin1String("MacLight")) || name==QLatin1String("maclightBackgroundCanvas")) return false;
         }
         switch(event->type()) {
-        case QEvent::Show: case QEvent::Polish: case QEvent::WinIdChange:
+        case QEvent::Show:
+            requestApply(); break;
+        case QEvent::Polish: case QEvent::WinIdChange:
         case QEvent::ChildAdded: case QEvent::ActionAdded: case QEvent::ActionChanged:
         case QEvent::StyleChange: case QEvent::PaletteChange: case QEvent::ApplicationPaletteChange:
         case QEvent::LanguageChange: case QEvent::WindowStateChange: case QEvent::ScreenChangeInternal:
@@ -1592,6 +1617,46 @@ private:
                 label->setProperty("_maclight_brand_dpr",label->devicePixelRatioF());
             }
         }
+    }
+    // 3.7.13：新窗口在第一次绘制完成前，内容区是系统默认的白底，深色界面下会白一下（实测约 40–170ms）。
+    // 显示前先让 DWM 隐藏该窗口（DWMWA_CLOAK：窗口照常创建和绘制，只是不合成到屏幕），收到第一次绘制后再显示。
+    // 主窗口不处理（启动和从托盘恢复另有过渡），菜单、提示等弹出层不处理；最长 300ms 后无论如何都会显示。
+    class FirstPaintReveal final : public QObject {
+    public:
+        FirstPaintReveal(QWidget *window,HWND hwnd) : QObject(window),hwnd(hwnd) {
+            setObjectName(QStringLiteral("maclightFirstPaintReveal"));
+            window->installEventFilter(this);
+            QTimer::singleShot(300,this,[this] { reveal(); });
+        }
+        void reveal() {
+            if(done) return;
+            done=true;
+            if(IsWindow(hwnd)) { const BOOL off=FALSE; DwmSetWindowAttribute(hwnd,DWMWA_CLOAK,&off,sizeof(off)); }
+            deleteLater();
+        }
+    protected:
+        bool eventFilter(QObject *,QEvent *event) override {
+            // 绘制事件处理完后内容才提交到窗口表面，下一轮再取消隐藏
+            if(event->type()==QEvent::Paint) QTimer::singleShot(0,this,[this] { reveal(); });
+            else if(event->type()==QEvent::Hide) reveal();
+            return false;
+        }
+    private:
+        HWND hwnd;
+        bool done=false;
+    };
+    void cloakUntilPainted(QWidget *window) {
+        // 注意：Qt 发 Show 事件前已把窗口标记为可见，不能用 isVisible() 判断；是否已在屏幕上以 IsWindowVisible 为准
+        if(window==mainWindow || window->inherits("MainWindow")) return;
+        const Qt::WindowType type=window->windowType();
+        if(type==Qt::Popup || type==Qt::ToolTip || type==Qt::SplashScreen || window->inherits("QMenu")) return;
+        if(window->testAttribute(Qt::WA_DontShowOnScreen) || !window->testAttribute(Qt::WA_WState_Created)) return;
+        if(window->findChild<QObject *>(QStringLiteral("maclightFirstPaintReveal"),Qt::FindDirectChildrenOnly)) return;
+        const HWND hwnd=reinterpret_cast<HWND>(window->winId());
+        if(!hwnd || IsWindowVisible(hwnd)) return;
+        const BOOL on=TRUE;
+        if(FAILED(DwmSetWindowAttribute(hwnd,DWMWA_CLOAK,&on,sizeof(on)))) return;
+        new FirstPaintReveal(window,hwnd);
     }
     void prepareFrame(QWidget *window) {
         if(!window->isWindow() || window->windowType()==Qt::Popup || window->windowType()==Qt::ToolTip || window->inherits("QMenu")) return;

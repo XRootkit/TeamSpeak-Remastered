@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory)][string]$ClientDirectory,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [string]$Version = '3.7.11'
+    [string]$Version = '3.7.13'
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
